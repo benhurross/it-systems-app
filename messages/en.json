@@ -2971,5 +2971,33 @@
     "endedAll": "Signed out everywhere.",
     "signedInOn": "Signed in on",
     "menu": "Where I'm signed in"
+  },
+  "account": {
+    "photo": {
+      "menu": "Change photo",
+      "title": "Your photo",
+      "description": "Shown on your name badge instead of your initials.",
+      "choose": "Choose a photo",
+      "chooseAnother": "Choose another photo",
+      "files": "A JPEG or PNG, up to 10 MB.",
+      "position": "Photo position: drag it, or use the arrow keys",
+      "hint": "Drag the photo to place it in the circle. Zoom with the slider, the mouse wheel, or + and −.",
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "save": "Save photo",
+      "cancel": "Cancel",
+      "remove": "Remove photo",
+      "saved": "Your photo is saved.",
+      "removed": "Your photo is removed: your initials show instead.",
+      "errors": {
+        "fileEmpty": "Choose a photo first.",
+        "fileSize": "That file is too large: choose one under 10 MB.",
+        "photoType": "That is not a photo this can use: choose a JPEG or PNG.",
+        "photoSmall": "That photo is too small: choose a larger one.",
+        "photoShape": "The photo could not be cropped: try again.",
+        "generic": "The photo could not be saved. Try again."
+      }
+    }
   }
 }

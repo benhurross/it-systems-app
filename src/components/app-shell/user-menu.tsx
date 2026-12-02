@@ -2,13 +2,13 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound, LogOut, MonitorSmartphone } from "lucide-react";
+import { Camera, KeyRound, LogOut, MonitorSmartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AccountPhotoDialog, UserAvatar } from "@/components/account-photo-dialog";
 import { Button } from "@/components/ui/button";
 import { SessionsList } from "@/components/sessions-list";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,14 +26,6 @@ import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useCurrentUser } from "./current-user";
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-
 export function UserMenu() {
   const t = useTranslations();
   const user = useCurrentUser();
@@ -41,6 +33,7 @@ export function UserMenu() {
   const queryClient = useQueryClient();
   const [changingPassword, setChangingPassword] = useState(false);
   const [signIns, setSignIns] = useState(false);
+  const [photo, setPhoto] = useState(false);
 
   const signOut = async () => {
     await authClient.signOut();
@@ -53,9 +46,7 @@ export function UserMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="rounded-full" aria-label={user.name}>
-            <Avatar className="size-8">
-              <AvatarFallback className="bg-primary text-xs text-primary-foreground">{initials(user.name)}</AvatarFallback>
-            </Avatar>
+            <UserAvatar name={user.name} image={user.image} className="size-8" fallbackClassName="bg-primary text-xs text-primary-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
@@ -65,6 +56,10 @@ export function UserMenu() {
             <div className="text-xs font-normal text-muted-foreground">{t(`roles.${user.role as "admin"}`)}</div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setPhoto(true)}>
+            <Camera />
+            {t("account.photo.menu")}
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
             <KeyRound />
             {t("auth.changePassword")}
@@ -80,6 +75,7 @@ export function UserMenu() {
         </DropdownMenuContent>
       </DropdownMenu>
       <ChangePasswordDialog open={changingPassword} onOpenChange={setChangingPassword} />
+      <AccountPhotoDialog open={photo} onOpenChange={setPhoto} name={user.name} image={user.image} />
       <Dialog open={signIns} onOpenChange={setSignIns}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>

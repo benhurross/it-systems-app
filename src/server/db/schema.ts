@@ -137,6 +137,8 @@ export const users = pgTable("users", {
   banReason: text(),
   banExpires: timestamp({ withTimezone: true }),
   employeeId: integer().references(() => employees.id, { onDelete: "set null" }),
+  /** Their own photo for the name badge, in the uploads folder; `image` is its address. */
+  photoKey: text(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
