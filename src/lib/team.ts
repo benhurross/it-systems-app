@@ -26,23 +26,31 @@ const text = (max: number) =>
     .transform((v) => v || null);
 const day = z.iso.date().nullish().transform((v) => v ?? null);
 
-export const teamTaskInput = z
-  .object({
-    title: z.string().trim().min(1).max(200),
-    description: text(5000),
-    assigneeId: z.string().min(1),
-    requester: z.enum(REQUESTERS),
-    /** The executive's title ("CFO") or the person's name, for "executive" and "other". */
-    requesterName: text(120),
-    priority: z.enum(TASK_PRIORITIES),
-    dueDate: day,
-    confidential: z.boolean().default(false),
-    projectId: z.number().int().positive().nullish().transform((v) => v ?? null),
-  })
-  .refine((t) => (t.requester !== "executive" && t.requester !== "other") || !!t.requesterName, {
-    message: "validation.requesterName",
-    path: ["requesterName"],
-  });
+const taskFields = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: text(5000),
+  assigneeId: z.string().min(1),
+  requester: z.enum(REQUESTERS),
+  /** The executive's title ("CFO") or the person's name, for "executive" and "other". */
+  requesterName: text(120),
+  priority: z.enum(TASK_PRIORITIES),
+  dueDate: day,
+  confidential: z.boolean().default(false),
+  projectId: z.number().int().positive().nullish().transform((v) => v ?? null),
+});
+const namedRequester = <T extends { requester: string; requesterName: string | null }>(t: T) => (t.requester !== "executive" && t.requester !== "other") || !!t.requesterName;
+const requesterNameRule = { message: "validation.requesterName", path: ["requesterName"] };
+
+/** A change to one task, given to one member. */
+export const teamTaskInput = taskFields.refine(namedRequester, requesterNameRule);
+
+/** A new task, given to one member or several: several get a copy each, linked as a group. */
+export const teamTaskCreate = taskFields
+  .omit({ assigneeId: true })
+  .extend({ assigneeIds: z.array(z.string().min(1)).min(1, "validation.assigneeRequired").max(30) })
+  .refine(namedRequester, requesterNameRule);
+export type TeamTaskCreate = z.output<typeof teamTaskCreate>;
+
 export type TeamTaskInput = z.output<typeof teamTaskInput>;
 
 /** What someone does to a task. The member: start, progress, comment, done, move; the manager, all. */

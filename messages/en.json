@@ -71,7 +71,9 @@
         "kpiYears": "{count, plural, one {# year of targets} other {# years of targets}}",
         "kpiFigures": "{count, plural, one {# figure} other {# figures}}"
       }
-    }
+    },
+    "chosen": "{count, plural, one {# chosen} other {# chosen}}",
+    "removeChoice": "Remove {name}"
   },
   "nav": {
     "groups": {
@@ -536,7 +538,8 @@
     "kpiCounts": "Enter both counts, the first no more than the second.",
     "kpiCode": "Another KPI has this ID.",
     "mobile": "Enter a mobile number: digits, optionally starting with +, 7 to 15 digits.",
-    "requesterName": "Give the executive's title or the person's name."
+    "requesterName": "Give the executive's title or the person's name.",
+    "assigneeRequired": "Choose at least one member."
   },
   "settings": {
     "title": "Settings",
@@ -2952,7 +2955,14 @@
       "noActivity": "Nothing yet."
     },
     "updatesCount": "{count, plural, one {# update} other {# updates}}",
-    "addHere": "Add a task here"
+    "addHere": "Add a task here",
+    "assignees": "For",
+    "assigneesHint": "Choose one member, or several: each gets a copy of their own to move, report on and be reviewed on, and sees who else has it.",
+    "savedForMany": "Task given to {count} members: each has a copy of their own.",
+    "sharedWith": "Also given to",
+    "sharedHint": "Each has a copy of their own, moved and reviewed separately.",
+    "sharedCount": "{count, plural, one {Shared with one other} other {Shared with # others}}",
+    "assigneesPlaceholder": "Choose members"
   },
   "sessions": {
     "title": "Where you are signed in",

@@ -23,14 +23,19 @@ beforeAll(async () => {
 
 const input = (more: Partial<Parameters<typeof teamTaskInput.parse>[0]> = {}) =>
   teamTaskInput.parse({ title: "Renew the firewall licence", assigneeId: omar.id, requester: "gm", priority: "high", dueDate: "2026-11-20", ...more });
+/** A new task, as the New task form sends it: for the members given. */
+const newTask = (more: Partial<Parameters<typeof teamTaskInput.parse>[0]> = {}) => {
+  const { assigneeId, ...rest } = input(more);
+  return { ...rest, assigneeIds: [assigneeId] };
+};
 const emailsTo = (to: string) => db.select().from(s.emails).where(eq(s.emails.recipient, to)).orderBy(desc(s.emails.id));
 
 describe("team tasks", () => {
   it("are given by an Admin only, and seen by the Admins and the member they are for", async () => {
-    const task = await team.createTask(input(), manager);
+    const task = await team.createTask(newTask(), manager);
     expect(task).toMatchObject({ status: "todo", progress: 0, createdByName: "Sara Al-Harbi", requester: "gm" });
-    await expect(team.createTask(input(), itAdmin)).rejects.toMatchObject({ status: 403 });
-    await expect(team.createTask(input(), omar)).rejects.toMatchObject({ status: 403 });
+    await expect(team.createTask(newTask(), itAdmin)).rejects.toMatchObject({ status: 403 });
+    await expect(team.createTask(newTask(), omar)).rejects.toMatchObject({ status: 403 });
 
     expect((await team.listTasks(manager)).some((t) => t.id === task.id)).toBe(true);
     expect((await team.listTasks(omar)).map((t) => t.id)).toContain(task.id);
@@ -41,13 +46,13 @@ describe("team tasks", () => {
     await expect(team.actOnTask(task.id, { action: "comment", text: "Hi" }, faisal)).rejects.toMatchObject({ status: 404 });
     // Given to someone else's account or a non-IT one: refused.
     const employee = await asUser("employee@applus.test");
-    await expect(team.createTask(input({ assigneeId: employee.id }), manager)).rejects.toMatchObject({ status: 400 });
+    await expect(team.createTask(newTask({ assigneeId: employee.id }), manager)).rejects.toMatchObject({ status: 400 });
     // An executive's task says whose it is.
     expect(teamTaskInput.safeParse({ ...input(), requester: "executive", requesterName: null }).success).toBe(false);
   });
 
   it("go from To do to Done by the member, and are confirmed or sent back by the manager", async () => {
-    const task = await team.createTask(input({ title: "Patch the ERP server" }), manager);
+    const task = await team.createTask(newTask({ title: "Patch the ERP server" }), manager);
     const started = await team.actOnTask(task.id, { action: "start" }, omar);
     expect(started).toMatchObject({ status: "in_progress" });
     expect(started.startedAt).not.toBeNull();
@@ -78,7 +83,7 @@ describe("team tasks", () => {
   });
 
   it("move on the board as each may move them", async () => {
-    const task = await team.createTask(input({ title: "Board move" }), manager);
+    const task = await team.createTask(newTask({ title: "Board move" }), manager);
     expect(await team.actOnTask(task.id, { action: "move", status: "in_progress" }, omar)).toMatchObject({ status: "in_progress" });
     expect(await team.actOnTask(task.id, { action: "move", status: "done" }, omar)).toMatchObject({ status: "done", progress: 100 });
     // The member may take it back from Done before it is reviewed; the manager confirms by moving it.
@@ -88,7 +93,7 @@ describe("team tasks", () => {
   });
 
   it("are changed, given to someone else, and deleted by the manager only", async () => {
-    const task = await team.createTask(input({ title: "Edit me", confidential: true }), manager);
+    const task = await team.createTask(newTask({ title: "Edit me", confidential: true }), manager);
     await expect(team.updateTask(task.id, input({ title: "Mine now" }), omar)).rejects.toMatchObject({ status: 403 });
     const moved = await team.updateTask(task.id, input({ title: "Edit me", assigneeId: faisal.id, confidential: true }), manager);
     expect(moved.assigneeId).toBe(faisal.id);
@@ -100,10 +105,46 @@ describe("team tasks", () => {
   });
 });
 
+describe("one task for several members", () => {
+  it("gives each member a copy of their own, grouped, told each of theirs", async () => {
+    const before = { omar: (await emailsTo("it@applus.test")).length, faisal: (await emailsTo("it2@applus.test")).length };
+    const first = await team.createTask({ ...newTask({ title: "Inventory the second floor" }), assigneeIds: [omar.id, faisal.id, omar.id] }, manager);
+    expect(first.created).toBe(2);
+    const copies = await db.select().from(s.teamTasks).where(eq(s.teamTasks.title, "Inventory the second floor"));
+    expect(copies.map((c) => c.assigneeId).sort()).toEqual([omar.id, faisal.id].sort());
+    expect(copies[0].groupId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(copies[1].groupId).toBe(copies[0].groupId);
+    expect((await emailsTo("it@applus.test")).length).toBe(before.omar + 1);
+    expect((await emailsTo("it2@applus.test")).length).toBe(before.faisal + 1);
+
+    // Each moves their own: Omar's progress is not Faisal's.
+    const omars = copies.find((c) => c.assigneeId === omar.id)!;
+    const faisals = copies.find((c) => c.assigneeId === faisal.id)!;
+    await team.actOnTask(omars.id, { action: "progress", progress: 60, text: null }, omar);
+    expect((await team.getTask(faisals.id, manager)).progress).toBe(0);
+    // Each has only their own card, but sees who else has the task; so does the manager.
+    expect((await team.listTasks(omar)).some((t) => t.id === faisals.id)).toBe(false);
+    expect((await team.listTasks(omar)).find((t) => t.id === omars.id)).toMatchObject({ shared: 2 });
+    expect((await team.getTask(omars.id, omar)).group).toEqual([expect.objectContaining({ id: faisals.id, assigneeName: "Faisal Al-Qahtani", status: "todo" })]);
+    expect((await team.getTask(faisals.id, manager)).group).toEqual([expect.objectContaining({ id: omars.id, assigneeName: "Omar Haddad", progress: 60 })]);
+    // Deleting one copy leaves the other.
+    await team.deleteTask(faisals.id, manager);
+    expect((await team.getTask(omars.id, manager)).group).toEqual([]);
+  });
+
+  it("is not grouped when given to one member, and needs someone to give it to", async () => {
+    const one = await team.createTask(newTask({ title: "Alone" }), manager);
+    expect(one).toMatchObject({ created: 1, groupId: null });
+    expect((await team.listTasks(manager)).find((t) => t.id === one.id)).toMatchObject({ shared: 1 });
+    const { teamTaskCreate } = await import("@/lib/team");
+    expect(teamTaskCreate.safeParse({ ...newTask(), assigneeIds: [] }).success).toBe(false);
+  });
+});
+
 describe("team emails", () => {
   it("tell the member of a task given or sent back, and the manager of one done", async () => {
     const before = { omar: (await emailsTo("it@applus.test")).length, boss: (await emailsTo("admin@applus.test")).length };
-    const task = await team.createTask(input({ title: "Emails please" }), manager);
+    const task = await team.createTask(newTask({ title: "Emails please" }), manager);
     const [given] = await emailsTo("it@applus.test");
     expect(given).toMatchObject({ kind: "team_assigned" });
     expect(given.subject).toMatch(/^A task for you: Emails please \| مهمة لك: Emails please$/);
@@ -121,9 +162,9 @@ describe("team emails", () => {
   });
 
   it("remind of tasks due tomorrow and overdue, once a day, from 7 in the morning", async () => {
-    const tomorrow = await team.createTask(input({ title: "Due tomorrow", dueDate: "2026-11-11" }), manager);
-    const late = await team.createTask(input({ title: "Late one", dueDate: "2026-11-01" }), manager);
-    const later = await team.createTask(input({ title: "Next month", dueDate: "2026-12-15" }), manager);
+    const tomorrow = await team.createTask(newTask({ title: "Due tomorrow", dueDate: "2026-11-11" }), manager);
+    const late = await team.createTask(newTask({ title: "Late one", dueDate: "2026-11-01" }), manager);
+    const later = await team.createTask(newTask({ title: "Next month", dueDate: "2026-12-15" }), manager);
     const dawn = new Date("2026-11-10T02:00:00Z"); // 5 in the morning in Riyadh
     expect(await team.remindDueTasks(dawn)).toBe(0);
     const morning = new Date("2026-11-10T05:00:00Z"); // 8 in the morning in Riyadh
@@ -143,7 +184,7 @@ describe("team emails", () => {
   it("are not sent when the Admins turn them off", async () => {
     await putSetting("team", { notifyAssigned: false, notifyDone: true, notifyDue: true, notifyReturned: true }, manager);
     const before = (await emailsTo("it2@applus.test")).length;
-    await team.createTask(input({ title: "Quiet", assigneeId: faisal.id }), manager);
+    await team.createTask(newTask({ title: "Quiet", assigneeId: faisal.id }), manager);
     expect((await emailsTo("it2@applus.test")).length).toBe(before);
     await putSetting("team", { notifyAssigned: true, notifyDone: true, notifyDue: true, notifyReturned: true }, manager);
   });
@@ -169,7 +210,7 @@ describe("team plans and the dashboard", () => {
 
   it("show the manager each member's workload, who is away, what waits for review and what is due", async () => {
     const plans = await import("@/server/services/team-plans");
-    const fresh = await team.createTask(input({ title: "Dashboard task", dueDate: "2026-11-12" }), manager);
+    const fresh = await team.createTask(newTask({ title: "Dashboard task", dueDate: "2026-11-12" }), manager);
     await team.actOnTask(fresh.id, { action: "done", text: null }, omar);
     const board = await plans.teamDashboard(new Date("2026-11-16T08:00:00Z"));
     const o = board.members.find((m) => m.name === "Omar Haddad")!;

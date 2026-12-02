@@ -1,7 +1,7 @@
 "use client";
 
 import { PersonAvatar } from "@/components/person";
-import { CalendarClock, Lock, MessageSquare, MoreHorizontal, Plus } from "lucide-react";
+import { CalendarClock, Lock, MessageSquare, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -238,6 +238,13 @@ function TaskCard({
           <span />
         )}
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          {task.shared > 1 && (
+            <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5" title={t("sharedCount", { count: task.shared - 1 })}>
+              <Users className="size-3" aria-hidden />
+              <span className="tabular-nums">{task.shared}</span>
+              <span className="sr-only">{t("sharedCount", { count: task.shared - 1 })}</span>
+            </span>
+          )}
           {task.updates > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5" title={t("updatesCount", { count: task.updates })}>
               <MessageSquare className="size-3" aria-hidden />

@@ -8,12 +8,15 @@ import { unique, watchConsole } from "./helpers";
 
 test.use({ storageState: session("admin") });
 
-async function newTask(page: Page, title: string, assignee: string, more: { confidential?: boolean; requester?: string; requesterName?: string } = {}) {
+async function newTask(page: Page, title: string, assignee: string | string[], more: { confidential?: boolean; requester?: string; requesterName?: string } = {}) {
   await page.getByRole("button", { name: "New task" }).click();
   const dialog = page.getByRole("dialog", { name: "New task" });
   await dialog.getByLabel("Title").fill(title);
+  // Several may be chosen: the list stays open while choosing.
   await dialog.getByRole("combobox", { name: "For" }).click();
-  await page.getByRole("option", { name: assignee, exact: true }).click();
+  for (const name of [assignee].flat()) await page.getByRole("option", { name, exact: true }).click();
+  await page.keyboard.press("Escape");
+  for (const name of [assignee].flat()) await expect(dialog.getByRole("button", { name: `Remove ${name}` })).toBeVisible();
   await dialog.getByRole("combobox", { name: "Priority" }).click();
   await page.getByRole("option", { name: "High" }).click();
   if (more.requester) {
@@ -24,7 +27,7 @@ async function newTask(page: Page, title: string, assignee: string, more: { conf
   await dialog.getByLabel(/^Due/).fill("2026-11-20");
   if (more.confidential) await dialog.getByRole("switch", { name: /Confidential/ }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Task saved.")).toBeVisible();
+  await expect(page.getByText(Array.isArray(assignee) ? `Task given to ${assignee.length} members: each has a copy of their own.` : "Task saved.")).toBeVisible();
 }
 
 test("a task goes from the manager to the member and back, and is confirmed", async ({ page, browser }, info) => {
@@ -165,4 +168,47 @@ test("a member's plan shows on the manager's planning board", async ({ page, bro
   expect(seen.some((p) => p.title === title)).toBe(false);
   expect((await theirs.request.get("/api/team/dashboard")).status()).toBe(403);
   await other.close();
+});
+
+test("a task given to two members is a copy each, and each sees who else has it", async ({ page, browser }, info) => {
+  const console = watchConsole(page);
+  const title = unique(info, "Inventory the second floor");
+  await page.goto("/en/team?tab=board");
+  // Nobody ticked: asked for someone.
+  await page.getByRole("button", { name: "New task" }).click();
+  const dialog = page.getByRole("dialog", { name: "New task" });
+  await dialog.getByLabel("Title").fill(title);
+  await dialog.getByLabel(/^Due/).fill("2026-11-20");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Choose at least one member.")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // A member chosen by mistake is taken off with the ×.
+  await page.getByRole("button", { name: "New task" }).click();
+  await dialog.getByRole("combobox", { name: "For" }).click();
+  await page.getByRole("option", { name: "Joseph Mathew", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByRole("combobox", { name: "For" })).toHaveText("1 chosen");
+  await dialog.getByRole("button", { name: "Remove Joseph Mathew" }).click();
+  await expect(dialog.getByRole("combobox", { name: "For" })).toHaveText("Choose members");
+  await page.keyboard.press("Escape");
+
+  await newTask(page, title, ["Omar Haddad", "Faisal Al-Qahtani"]);
+  await page.keyboard.press("Escape");
+  const cards = page.locator("[data-column='todo'] [data-task]").filter({ hasText: title });
+  await expect(cards).toHaveCount(2);
+  await expect(cards.filter({ hasText: "Omar Haddad" }).getByText("Shared with one other")).toBeAttached();
+
+  // Omar, in My work: his own copy, and who else has it.
+  const member = await browser.newContext({ storageState: session("it") });
+  const mine = await member.newPage();
+  await mine.goto("/en/my-work");
+  await expect(mine.locator("[data-task]").filter({ hasText: title })).toHaveCount(1);
+  await mine.locator("[data-task]").filter({ hasText: title }).getByRole("button", { name: title, exact: true }).click();
+  const shared = mine.locator("[data-task-sheet] [data-shared-with]");
+  await expect(shared).toContainText("Also given to");
+  await expect(shared).toContainText("Faisal Al-Qahtani");
+  await expect(shared).not.toContainText("Omar Haddad");
+  await member.close();
+  console.assertClean();
 });

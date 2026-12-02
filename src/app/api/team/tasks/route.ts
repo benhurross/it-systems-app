@@ -1,4 +1,4 @@
-import { teamTaskInput } from "@/lib/team";
+import { teamTaskCreate } from "@/lib/team";
 import { body, handler, requireUser } from "@/server/http";
 import { createTask, listTasks } from "@/server/services/team";
 
@@ -11,5 +11,5 @@ export const GET = handler(async () => {
 /** A task, given by an Admin. */
 export const POST = handler(async (req) => {
   const user = await requireUser("manager");
-  return createTask(await body(req, teamTaskInput), user);
+  return createTask(await body(req, teamTaskCreate), user);
 });

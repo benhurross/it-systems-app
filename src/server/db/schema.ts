@@ -1031,6 +1031,8 @@ export const teamTasks = pgTable(
     status: text().$type<TeamTaskStatus>().notNull().default("todo"),
     progress: smallint().notNull().default(0),
     confidential: boolean().notNull().default(false),
+    /** Copies of one task given to several members share this; null for a task given to one. */
+    groupId: text(),
     projectId: integer().references(() => projects.id, { onDelete: "set null" }),
     startedAt: timestamp({ withTimezone: true }),
     doneAt: timestamp({ withTimezone: true }),
@@ -1041,7 +1043,7 @@ export const teamTasks = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.assigneeId), index().on(t.status)],
+  (t) => [index().on(t.assigneeId), index().on(t.status), index().on(t.groupId)],
 );
 
 /** A task's timeline: what was done to it, by whom; a note is the manager's alone. */

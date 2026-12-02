@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 import {
@@ -389,5 +389,91 @@ export function FormDialog<TIn extends FieldValues, TOut extends FieldValues = T
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Several choices from a list, in a dropdown with a search box: each click adds or removes one, and
+ * the list stays open while choosing. The field shows what is chosen as chips, each with its ×.
+ * `render` may draw an option (a person with their photo, say). The value is the chosen values, in
+ * the list's order.
+ */
+export function MultiComboboxField({
+  options,
+  placeholder,
+  render,
+  ...props
+}: FieldProps & { options: Option[]; placeholder?: string; render?: (option: Option) => ReactNode }) {
+  const t = useTranslations("common");
+  const { control } = useFormContext();
+  const [open, setOpen] = useState(false);
+  return (
+    <Shell {...props}>
+      {(id, invalid) => (
+        <Controller
+          control={control}
+          name={props.name}
+          render={({ field }) => {
+            const chosen: (string | number)[] = Array.isArray(field.value) ? field.value : [];
+            const set = (next: (string | number)[]) => field.onChange(options.map((o) => o.value).filter((v) => next.includes(v)));
+            const toggle = (value: string | number) => set(chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value]);
+            const picked = options.filter((o) => chosen.includes(o.value));
+            return (
+              <div className="space-y-2">
+                <Popover modal open={open} onOpenChange={setOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      id={id}
+                      type="button"
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={open}
+                      aria-invalid={invalid}
+                      className="w-full justify-between font-normal"
+                    >
+                      <span className={picked.length ? "truncate" : "truncate text-muted-foreground"}>
+                        {picked.length ? t("chosen", { count: picked.length }) : (placeholder ?? t("select"))}
+                      </span>
+                      <ChevronsUpDown className="opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+                    <Command>
+                      <CommandInput placeholder={t("search")} />
+                      <CommandList>
+                        <CommandEmpty>{t("none")}</CommandEmpty>
+                        {options.map((o) => (
+                          <CommandItem key={o.value} value={`${o.label} ${o.value}`} onSelect={() => toggle(o.value)} aria-selected={chosen.includes(o.value)}>
+                            <Check className={chosen.includes(o.value) ? "opacity-100" : "opacity-0"} />
+                            {render ? render(o) : o.label}
+                          </CommandItem>
+                        ))}
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                {picked.length > 0 && (
+                  <ul className="flex flex-wrap gap-1.5" aria-label={props.label}>
+                    {picked.map((o) => (
+                      <li key={o.value} className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted/40 py-0.5 ps-1.5 pe-1 text-sm">
+                        <span className="min-w-0 truncate">{render ? render(o) : o.label}</span>
+                        <button
+                          type="button"
+                          onClick={() => toggle(o.value)}
+                          className="inline-grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label={t("removeChoice", { name: o.label })}
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          }}
+        />
+      )}
+    </Shell>
   );
 }

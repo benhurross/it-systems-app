@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, asc, desc, eq, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { isPlaceholderEmail } from "@/lib/people";
 import { can, IT_ROLES } from "@/lib/permissions";
 import { addDays, isoDate } from "@/lib/dates";
-import { memberMayMove, type TaskAction, type TaskEventKind, type TaskStatus, type TeamTaskInput } from "@/lib/team";
+import { memberMayMove, type TaskAction, type TaskEventKind, type TaskStatus, type TeamTaskCreate, type TeamTaskInput } from "@/lib/team";
 import { db } from "../db";
 import { projects, teamTaskEvents, teamTasks, users } from "../db/schema";
 import { badRequest, forbidden, notFound, one } from "../http";
@@ -30,6 +31,8 @@ const columns = {
   projectName: projects.name,
   /** The updates and comments on it, as its card counts them (never the manager's notes). */
   updates: sql<number>`(select count(*) from ${teamTaskEvents} where ${teamTaskEvents.taskId} = ${teamTasks.id} and ${teamTaskEvents.kind} in ('comment', 'progress', 'returned'))`.mapWith(Number),
+  /** How many members have this task, counting this one: 1 unless it was given to several. */
+  shared: sql<number>`(select count(*) from ${teamTasks} g where g.group_id = ${teamTasks.groupId})`.mapWith((v) => Math.max(1, Number(v))),
 };
 
 /** The tasks the actor may see: all, for the manager; their own, for anyone else in IT. */
@@ -41,7 +44,7 @@ export async function listTasks(actor: Actor) {
     .leftJoin(projects, eq(projects.id, teamTasks.projectId))
     .where(isManager(actor) ? undefined : eq(teamTasks.assigneeId, actor.id))
     .orderBy(asc(teamTasks.dueDate), desc(teamTasks.id));
-  return rows.map((r) => ({ ...r.task, assigneeName: r.assigneeName, projectName: r.projectName, updates: r.updates }));
+  return rows.map((r) => ({ ...r.task, assigneeName: r.assigneeName, projectName: r.projectName, updates: r.updates, shared: r.shared }));
 }
 
 async function visibleTask(id: number, actor: Actor): Promise<Task> {
@@ -65,7 +68,18 @@ export async function getTask(id: number, actor: Actor) {
     .from(teamTaskEvents)
     .where(isManager(actor) ? eq(teamTaskEvents.taskId, id) : and(eq(teamTaskEvents.taskId, id), inArray(teamTaskEvents.kind, MEMBER_EVENTS)))
     .orderBy(asc(teamTaskEvents.at), asc(teamTaskEvents.id));
-  return { ...row.task, assigneeName: row.assigneeName, projectName: row.projectName, updates: row.updates, events };
+  // The other members given the same task, for everyone on it: who else has it, and how far each
+  // has got, so they know whom they are working with.
+  const group =
+    row.task.groupId
+      ? await db
+          .select({ id: teamTasks.id, assigneeId: teamTasks.assigneeId, assigneeName: assignee.name, status: teamTasks.status, progress: teamTasks.progress })
+          .from(teamTasks)
+          .leftJoin(assignee, eq(assignee.id, teamTasks.assigneeId))
+          .where(and(eq(teamTasks.groupId, row.task.groupId), ne(teamTasks.id, id)))
+          .orderBy(asc(assignee.name))
+      : [];
+  return { ...row.task, assigneeName: row.assigneeName, projectName: row.projectName, updates: row.updates, shared: row.shared, events, group };
 }
 /** Every kind of event but the manager's private notes. */
 const MEMBER_EVENTS: TaskEventKind[] = ["created", "edited", "reassigned", "started", "progress", "comment", "done", "confirmed", "returned", "reopened", "moved"];
@@ -87,13 +101,25 @@ async function event(taskId: number, actor: Actor, kind: TaskEventKind, more: { 
   await db.insert(teamTaskEvents).values({ taskId, kind, userId: actor.id, userName: actor.name, text: more.text ?? null, progress: more.progress ?? null, detail: more.detail ?? null });
 }
 
-export async function createTask(input: TeamTaskInput, actor: Actor) {
+/**
+ * A new task, for one member or several. Several get a copy each, sharing a group: each moves,
+ * reports and is reviewed on their own copy. Each is told of theirs.
+ */
+export async function createTask(input: TeamTaskCreate, actor: Actor) {
   if (!isManager(actor)) throw forbidden();
-  await checkAssignee(input.assigneeId);
-  const task = one(await db.insert(teamTasks).values({ ...input, createdById: actor.id, createdByName: actor.name }).returning());
-  await event(task.id, actor, "created");
-  if (task.assigneeId !== actor.id) await notify("assigned", task, { who: actor.name });
-  return task;
+  const { assigneeIds, ...fields } = input;
+  const ids = [...new Set(assigneeIds)];
+  for (const id of ids) await checkAssignee(id);
+  const groupId = ids.length > 1 ? randomUUID() : null;
+  const tasks = await db
+    .insert(teamTasks)
+    .values(ids.map((assigneeId) => ({ ...fields, assigneeId, groupId, createdById: actor.id, createdByName: actor.name })))
+    .returning();
+  for (const task of tasks) {
+    await event(task.id, actor, "created");
+    if (task.assigneeId !== actor.id) await notify("assigned", task, { who: actor.name });
+  }
+  return { ...tasks[0], created: tasks.length };
 }
 
 /** The manager's change of what the task is; given to someone else, they are told. */

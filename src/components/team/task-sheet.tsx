@@ -49,6 +49,7 @@ export function TaskSheet({ id, manager = false, onClose }: { id: number; manage
             </SheetHeader>
             <div className="space-y-5 p-4">
               <Facts task={task} manager={manager} />
+              {task.group.length > 0 && <SharedWith group={task.group} manager={manager} />}
               {task.description && <p className="whitespace-pre-line text-sm" dir="auto">{task.description}</p>}
               <TaskProgress value={task.progress} done={task.status === "confirmed"} />
               <Actions task={task} manager={manager} onEdit={() => setEditing(true)} />
@@ -59,6 +60,28 @@ export function TaskSheet({ id, manager = false, onClose }: { id: number; manage
       </SheetContent>
       {editing && task && <TaskDialog task={task as unknown as TeamTask} onClose={() => setEditing(false)} />}
     </Sheet>
+  );
+}
+
+/** The other members given the same task: who they are, and how far each has got. */
+function SharedWith({ group, manager }: { group: TeamTaskDetail["group"]; manager: boolean }) {
+  const t = useTranslations("team");
+  return (
+    <section className="space-y-2 rounded-lg border bg-muted/30 p-3" data-shared-with>
+      <h3 className="text-sm font-semibold">{t("sharedWith")}</h3>
+      <p className="text-xs text-muted-foreground">{t("sharedHint")}</p>
+      <ul className="space-y-2">
+        {group.map((g) => (
+          <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <Person name={g.assigneeName} userId={g.assigneeId} />
+            <span className="flex items-center gap-2">
+              <TaskStatusBadge status={g.status} member={!manager} />
+              <span className="w-10 text-end text-xs tabular-nums text-muted-foreground">{g.progress}%</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
