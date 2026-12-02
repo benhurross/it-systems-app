@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonAvatar } from "@/components/person";
 import { ArrowLeft, Pencil, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { use, useState } from "react";
@@ -43,7 +44,9 @@ export default function ItFormPage({ params }: PageProps<"/[locale]/it-forms/[id
             {title}
             <Hint className="ms-1">{t("printHint")}</Hint>
           </h1>
-          <p className="text-sm text-muted-foreground">{t("filled", { by: record.createdByName, date: format.dateTime(record.createdAt) })}</p>
+          <p className="text-sm text-muted-foreground">
+            <PersonAvatar name={record.createdByName} /> {t("filled", { by: record.createdByName, date: format.dateTime(record.createdAt) })}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => window.print()}>

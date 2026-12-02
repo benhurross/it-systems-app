@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { ArticleDialog } from "@/components/kb/article-dialog";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -66,7 +67,12 @@ export default function ArticlePage({ params }: PageProps<"/[locale]/knowledge/[
         </div>
         <p className="text-sm text-muted-foreground">
           {t("kb.updated", { date: format.date(article.updatedAt) })}
-          {article.authorName && ` · ${article.authorName}`}
+          {article.authorName && (
+            <>
+              {" · "}
+              <Person name={article.authorName} userId={article.authorId} />
+            </>
+          )}
           {it && article.reviewDue && ` · ${t("kb.reviewDue")}: ${format.date(article.reviewDue)}`}
         </p>
       </header>

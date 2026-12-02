@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, isNotNull } from "drizzle-orm";
 import { MAX_UPLOAD_BYTES, imageSize, sniffType } from "@/lib/files";
 import { ACCOUNT_PHOTO } from "@/lib/account-photo";
 import { audit } from "../audit";
@@ -52,4 +52,13 @@ export async function userPhoto(userId: string) {
     throw notFound();
   }));
   return { bytes, type: sniffType(bytes) === "image/png" ? "image/png" : "image/jpeg" };
+}
+
+/**
+ * Everyone with a photo: their account, the directory entry it is linked to, their name, and the
+ * photo's address. The app shows a person's photo beside their name wherever it appears, finding
+ * them by account, else by directory entry, else by name.
+ */
+export async function listPhotos() {
+  return db.select({ userId: users.id, employeeId: users.employeeId, name: users.name, image: users.image }).from(users).where(isNotNull(users.photoKey));
 }

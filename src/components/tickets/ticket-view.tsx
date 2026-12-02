@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, BookOpen, IdCard, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -247,7 +248,7 @@ function Conversation({ ticket }: { ticket: TicketDetail }) {
             {ticket.comments.map((c) => (
               <li key={c.id} className="rounded-lg bg-muted/60 p-3">
                 <div className="mb-1 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">{c.authorName}</span>
+                  <Person name={c.authorName} userId={c.authorId} className="font-medium text-foreground" />
                   <time dateTime={c.createdAt}>{format.dateTime(c.createdAt)}</time>
                 </div>
                 <p className="whitespace-pre-wrap text-sm">{c.body}</p>
@@ -289,7 +290,7 @@ function History({ ticket }: { ticket: TicketDetail }) {
               <span className="absolute -start-[1.6rem] top-1.5 size-2.5 rounded-full bg-primary" aria-hidden />
               <p className="text-sm">{h.summary}</p>
               <p className="text-xs text-muted-foreground">
-                {h.userName} · <time dateTime={h.at}>{format.dateTime(h.at)}</time>
+                <Person name={h.userName} userId={h.userId} /> · <time dateTime={h.at}>{format.dateTime(h.at)}</time>
               </p>
             </li>
           ))}
@@ -345,7 +346,7 @@ function Details({ ticket, mode }: { ticket: TicketDetail; mode: Mode }) {
       <CardContent>
         <dl className="@container divide-y">
           <Row label={t("tickets.requester")}>
-            <span className="block truncate font-medium">{ticket.requesterName}</span>
+            <Person name={ticket.requesterName} employeeId={ticket.requesterId} className="flex font-medium" />
             <span className="block truncate text-xs text-muted-foreground">
               {lookups.label("department", ticket.requesterDepartment)}
             </span>
@@ -388,7 +389,9 @@ function Details({ ticket, mode }: { ticket: TicketDetail; mode: Mode }) {
                   [{ value: NONE, label: t("tickets.unassigned") }, ...staff.map((s) => ({ value: s.id, label: s.name }))],
                   (v) => update.mutate({ assigneeId: v === NONE ? null : v }),
                 )
-              : (ticket.assigneeName ?? t("tickets.unassigned"))}
+              : ticket.assigneeName
+                ? <Person name={ticket.assigneeName} userId={ticket.assigneeId} />
+                : t("tickets.unassigned")}
           </Row>
           {!it && ticket.asset && <Row label={t("tickets.asset")}>{ticket.asset.name}</Row>}
           {it && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonAvatar } from "@/components/person";
 import { CheckCircle2, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { EnumBadge } from "@/components/badges";
@@ -69,7 +70,9 @@ function UnreadCheck({ check }: { check: MyWorkstationCheck }) {
           <Icon className={cn("size-5", passed ? "text-success" : "text-warning")} aria-hidden />
           {passed ? t("passedTitle") : t("attentionTitle")}
         </CardTitle>
-        <CardDescription>{t("checked", { computer: check.computerName, date: format.date(check.checkedAt), by: check.checkedByName })}</CardDescription>
+        <CardDescription>
+          <PersonAvatar name={check.checkedByName} /> {t("checked", { computer: check.computerName, date: format.date(check.checkedAt), by: check.checkedByName })}
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p>{passed ? t("passedText") : t("attentionText")}</p>

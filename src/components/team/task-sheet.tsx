@@ -1,5 +1,6 @@
 "use client";
 
+import { Person, PersonAvatar } from "@/components/person";
 import { Check, CornerUpLeft, Lock, Pencil, Play, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -66,12 +67,26 @@ function Facts({ task, manager }: { task: TeamTaskDetail; manager: boolean }) {
   const format = useFormat();
   const requester = useRequesterLabel();
   const rows: [string, React.ReactNode][] = [
-    ...(manager ? [[t("assignee"), task.assigneeName ?? "—"] as [string, React.ReactNode]] : []),
+    ...(manager ? [[t("assignee"), task.assigneeName ? <Person key="assignee" name={task.assigneeName} userId={task.assigneeId} /> : "—"] as [string, React.ReactNode]] : []),
     [t("requester"), requester(task)],
     [t("dueDate"), <DueLabel key="due" task={task} />],
     ...(task.projectName ? [[t("project"), task.projectName] as [string, React.ReactNode]] : []),
-    [t("createdBy"), `${task.createdByName}, ${format.date(task.createdAt)}`],
-    ...(task.confirmedByName && task.confirmedAt ? [[t("statuses.confirmed"), `${task.confirmedByName}, ${format.date(task.confirmedAt)}`] as [string, React.ReactNode]] : []),
+    [
+      t("createdBy"),
+      <span key="created">
+        <Person name={task.createdByName} userId={task.createdById} />, {format.date(task.createdAt)}
+      </span>,
+    ],
+    ...(task.confirmedByName && task.confirmedAt
+      ? [
+          [
+            t("statuses.confirmed"),
+            <span key="confirmed">
+              <Person name={task.confirmedByName} />, {format.date(task.confirmedAt)}
+            </span>,
+          ] as [string, React.ReactNode],
+        ]
+      : []),
   ];
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
@@ -234,6 +249,7 @@ function Timeline({ events }: { events: TeamTaskEvent[] }) {
             <li key={e.id} className={cn("relative text-sm", e.kind === "note" && "rounded-md bg-warning-soft/60 p-2")}>
               <span className={cn("absolute -start-[1.3rem] top-1.5 size-2 rounded-full", DOT[e.kind] ?? "bg-muted-foreground")} aria-hidden />
               <p>
+                <PersonAvatar name={e.userName} userId={e.userId} />{" "}
                 {t(`events.${e.kind}`, { name: e.userName, progress: e.progress ?? 0, status: to ? ts(to) : "" })}
                 {e.kind === "note" && (
                   <span className="ms-2 inline-flex items-center gap-1 text-xs font-medium text-warning">

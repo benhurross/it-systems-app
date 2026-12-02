@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -318,7 +319,7 @@ export function TeamPlanning({ tasks }: { tasks: TeamTask[] }) {
                 .map((person) => (
                   <tr key={person.id} className="border-t align-top">
                     <th scope="row" className="p-2 text-start font-medium">
-                      {person.name}
+                      <Person name={person.name} userId={person.id} />
                     </th>
                     {days.map((d) => {
                       const entries = plans.filter(

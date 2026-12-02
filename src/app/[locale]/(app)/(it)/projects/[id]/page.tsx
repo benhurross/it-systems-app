@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { use, useState, type DragEvent, type ReactNode } from "react";
@@ -75,7 +76,7 @@ export default function ProjectPage({ params }: PageProps<"/[locale]/projects/[i
 
       <Card>
         <CardContent className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <Fact label={t("projects.owner")}>{project.ownerName ?? "—"}</Fact>
+          <Fact label={t("projects.owner")}>{project.ownerName ? <Person name={project.ownerName} userId={project.ownerId} /> : "—"}</Fact>
           <Fact label={t("projects.start")}>{project.startDate ? format.date(project.startDate) : "—"}</Fact>
           <Fact label={t("projects.due")}>{project.dueDate ? format.date(project.dueDate) : "—"}</Fact>
           <Fact label={t("projects.tasksDone", { done: format.number(project.doneCount), total: format.number(project.taskCount) })}>
@@ -127,7 +128,7 @@ export default function ProjectPage({ params }: PageProps<"/[locale]/projects/[i
                         {task.title}
                       </button>
                       <p className="text-xs text-muted-foreground">
-                        {task.assigneeName ?? t("projects.unassigned")}
+                        {task.assigneeName ? <Person name={task.assigneeName} userId={task.assigneeId} /> : t("projects.unassigned")}
                         {task.dueDate && ` · ${format.date(task.dueDate)}`}
                       </p>
                       <div className="mt-2 flex items-center justify-between">

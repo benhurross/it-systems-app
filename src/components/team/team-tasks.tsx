@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { Kanban, List } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
@@ -84,7 +85,10 @@ export function TeamTasks({ tasks, loading, onOpen, onAdd }: { tasks: TeamTask[]
         </button>
       ),
     }),
-    col.accessor("assigneeName", { header: t("assignee"), cell: (info) => info.getValue() ?? "—" }),
+    col.accessor("assigneeName", {
+      header: t("assignee"),
+      cell: (info) => (info.getValue() ? <Person name={info.getValue()} userId={info.row.original.assigneeId} /> : "—"),
+    }),
     col.accessor((x) => requester(x), { id: "requester", header: t("requester") }),
     col.accessor("priority", { header: t("priority"), cell: (info) => <PriorityBadge priority={info.getValue()} /> }),
     col.accessor("status", { header: t("status"), cell: (info) => <TaskStatusBadge status={info.getValue()} /> }),

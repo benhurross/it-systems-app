@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonAvatar } from "@/components/person";
 import { Hint } from "@/components/hint";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -126,7 +127,9 @@ function ChecklistRow({ date, item, onSave }: { date: string; item: Item; onSave
             {label}
           </Label>
           {done && item.checkedByName && item.checkedAt && (
-            <p className="text-xs text-muted-foreground">{t("daily.by", { name: item.checkedByName, time: format.time(item.checkedAt) })}</p>
+            <p className="text-xs text-muted-foreground">
+              <PersonAvatar name={item.checkedByName} /> {t("daily.by", { name: item.checkedByName, time: format.time(item.checkedAt) })}
+            </p>
           )}
         </div>
       </div>

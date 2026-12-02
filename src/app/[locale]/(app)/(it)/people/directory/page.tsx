@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -44,7 +45,7 @@ export default function DirectoryPage() {
       header: t("name"),
       cell: (info) => (
         <Link href={`/people/directory/${info.row.original.id}`} className="font-medium hover:text-primary">
-          {info.getValue()}
+          <Person name={info.getValue()} employeeId={info.row.original.id} />
         </Link>
       ),
     }),

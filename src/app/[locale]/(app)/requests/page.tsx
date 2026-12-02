@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { NewRequestDialog } from "@/components/requests/new-request-dialog";
 import { Inbox, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -47,7 +48,12 @@ export default function MyRequestsPage() {
     col.accessor("status", { header: t("tickets.status"), cell: (info) => <EnumBadge kind="ticketStatus" value={info.getValue()} /> }),
     col.accessor("assigneeName", {
       header: t("tickets.assignee"),
-      cell: (info) => info.getValue() ?? <span className="text-muted-foreground">{t("tickets.unassigned")}</span>,
+      cell: (info) =>
+        info.getValue() ? (
+          <Person name={info.getValue()} userId={info.row.original.assigneeId} />
+        ) : (
+          <span className="text-muted-foreground">{t("tickets.unassigned")}</span>
+        ),
     }),
     col.accessor("createdAt", { header: t("tickets.created"), cell: (info) => format.date(info.getValue()) }),
   ];

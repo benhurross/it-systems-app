@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { Hint } from "@/components/hint";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
@@ -155,7 +156,7 @@ function Requests({ data }: { data: ToolsOverview | undefined }) {
             {data.requests.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1 basis-56">
-                  <p className="font-medium">{r.userName}</p>
+                  <Person name={r.userName} userId={r.userId} className="flex font-medium" />
                   <p className="text-sm break-all text-muted-foreground">{r.userEmail}</p>
                   <p className="text-sm">
                     {t(`tools.names.${r.tool}`)} · {format.date(r.updatedAt)}
@@ -215,7 +216,7 @@ function People({ data }: { data: ToolsOverview | undefined }) {
             {data.exceptions.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1 basis-56">
-                  <p className="font-medium">{e.userName}</p>
+                  <Person name={e.userName} userId={e.userId} className="flex font-medium" />
                   <p className="text-sm text-muted-foreground">
                     {t(`tools.names.${e.tool}`)}
                     {e.decidedBy && ` · ${t("settings.toolsAccess.by", { name: e.decidedBy })}`}

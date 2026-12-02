@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { ArrowLeft, Check, Minus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { use } from "react";
@@ -38,7 +39,12 @@ export default function WorkstationCheckPage({ params }: PageProps<"/[locale]/wo
   const facts: [string, React.ReactNode][] = [
     [t("workstation.computer"), check.assetId ? <Link href={`/assets/${check.assetId}`} className="text-primary hover:underline">{check.computerName}</Link> : check.computerName],
     [t("workstation.employee"), check.employeeId ? <Link href={`/people/directory/${check.employeeId}`} className="text-primary hover:underline">{check.employeeName}</Link> : (check.employeeName ?? t("workstation.nobody"))],
-    [t("workstation.checkedBy"), `${check.checkedByName} · ${format.dateTime(check.checkedAt)}`],
+    [
+      t("workstation.checkedBy"),
+      <span key="by">
+        <Person name={check.checkedByName} /> · {format.dateTime(check.checkedAt)}
+      </span>,
+    ],
     [t("workstation.read"), check.readAt ? t("workstation.readBy", { who: check.readBy ?? "", where: check.readOn === "app" ? t("workstation.inApp") : (check.readOn ?? ""), date: format.dateTime(check.readAt) }) : t("workstation.notRead")],
   ];
 

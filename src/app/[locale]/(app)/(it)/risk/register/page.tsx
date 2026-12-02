@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -64,7 +65,10 @@ export default function RiskRegisterPage() {
       filterFn: "arrHas",
       cell: (info) => <EnumBadge kind="severity" value={info.getValue()} />,
     }),
-    col.accessor("ownerName", { header: t("risk.owner"), cell: (info) => info.getValue() ?? "—" }),
+    col.accessor("ownerName", {
+      header: t("risk.owner"),
+      cell: (info) => (info.getValue() ? <Person name={info.getValue()} userId={info.row.original.ownerId} /> : "—"),
+    }),
     col.accessor("status", {
       header: t("risk.status"),
       filterFn: "arrHas",

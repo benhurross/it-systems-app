@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonAvatar } from "@/components/person";
 import { CalendarClock, Lock, MessageSquare, MoreHorizontal, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -122,27 +123,6 @@ const COLUMN: Record<TaskStatus, { column: string; dot: string; empty: string }>
   confirmed: { column: "bg-violet-100 dark:bg-violet-950/50", dot: "bg-violet-500", empty: "border-violet-300/60 dark:border-violet-800/60" },
 };
 
-/** Initials on a colour of their own, the same for one person every time. */
-function Avatar({ name }: { name: string }) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
-  const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  return (
-    <span
-      className="inline-grid size-7 shrink-0 place-items-center rounded-full text-[0.7rem] font-semibold text-white ring-2 ring-card"
-      style={{ backgroundColor: `hsl(${hue} 55% 45%)` }}
-      title={name}
-    >
-      <span aria-hidden>{initials}</span>
-      <span className="sr-only">{name}</span>
-    </span>
-  );
-}
-
 function TaskCard({
   task,
   member,
@@ -249,7 +229,14 @@ function TaskCard({
       </div>
 
       <footer className="mt-3.5 flex items-center justify-between gap-2">
-        {!member && task.assigneeName ? <Avatar name={task.assigneeName} /> : <span />}
+        {!member && task.assigneeName ? (
+          <span title={task.assigneeName} className="rounded-full ring-2 ring-card">
+            <PersonAvatar name={task.assigneeName} userId={task.assigneeId} size="md" />
+            <span className="sr-only">{task.assigneeName}</span>
+          </span>
+        ) : (
+          <span />
+        )}
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {task.updates > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5" title={t("updatesCount", { count: task.updates })}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { UserCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -71,14 +72,14 @@ function Assign({ id }: { id: number }) {
           <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
             <dt className="text-muted-foreground">{t("requester")}</dt>
             <dd className="break-words">
-              {ticket.requesterName} · {lookups.label("department", ticket.requesterDepartment)}
+              <Person name={ticket.requesterName} employeeId={ticket.requesterId} /> · {lookups.label("department", ticket.requesterDepartment)}
             </dd>
             <dt className="text-muted-foreground">{t("issueType")}</dt>
             <dd>{lookups.label("issue_type", ticket.issueType)}</dd>
             <dt className="text-muted-foreground">{t("created")}</dt>
             <dd>{format.dateTime(ticket.createdAt)}</dd>
             <dt className="text-muted-foreground">{t("current")}</dt>
-            <dd>{ticket.assigneeName ?? t("unassigned")}</dd>
+            <dd>{ticket.assigneeName ? <Person name={ticket.assigneeName} userId={ticket.assigneeId} /> : t("unassigned")}</dd>
             <dt className="text-muted-foreground">{t("description")}</dt>
             <dd className="break-words whitespace-pre-line">{ticket.description}</dd>
           </dl>

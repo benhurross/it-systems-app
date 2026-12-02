@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Wand2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -61,7 +62,7 @@ export default function UsersPage() {
       header: t("settings.users.name"),
       cell: (info) => (
         <span className="flex items-center gap-2 font-medium">
-          {info.getValue()}
+          <Person name={info.getValue()} userId={info.row.original.id} />
           {info.row.original.id === me.id && <Badge variant="secondary">{t("settings.users.you")}</Badge>}
         </span>
       ),

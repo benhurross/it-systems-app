@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { useTranslations } from "next-intl";
 import { AreaGuard } from "@/components/app-shell/area-guard";
 import { useState } from "react";
@@ -35,7 +36,7 @@ function AuditLog() {
       header: t("when"),
       cell: (info) => <span className="whitespace-nowrap">{format.dateTime(info.getValue())}</span>,
     }),
-    col.accessor("userName", { header: t("who"), filterFn: "arrHas" }),
+    col.accessor("userName", { header: t("who"), filterFn: "arrHas", cell: (info) => <Person name={info.getValue()} userId={info.row.original.userId} /> }),
     col.accessor("action", { header: t("action"), filterFn: "arrHas" }),
     col.accessor("entity", { header: t("entity"), filterFn: "arrHas" }),
     col.accessor("summary", { header: t("summary"), enableSorting: false }),

@@ -47,6 +47,22 @@ test("a person adds a photo to their name badge, places it in the circle, and re
   await page.reload();
   await expect(page.getByRole("button", { name }).locator("img")).toBeVisible();
 
+  // The photo is beside their name across the app: a ticket assigned to them, and the audit log.
+  const me = (await made.json()) as { id: string };
+  const [someone] = (await (await admin.request.get("/api/employees")).json()) as { id: number }[];
+  const subject = unique(info, "Photo ticket");
+  const ticket = await admin.request.post("/api/tickets", {
+    data: { type: "request", subject, description: "For the photo test.", issueType: "internet", location: "jeddah", priority: "low", requesterId: someone.id, assigneeId: me.id },
+  });
+  expect(ticket.ok(), await ticket.text()).toBe(true);
+  await admin.goto(`/en/tickets?q=${encodeURIComponent(subject)}`);
+  const row = admin.getByRole("row").filter({ hasText: subject });
+  await expect(row.locator("[data-person-avatar] img")).toHaveAttribute("src", /^\/api\/users\/[^/]+\/photo\?v=/);
+  // The cell's text is the name alone: the initials are only drawn.
+  await expect(row.getByRole("cell", { name, exact: true })).toBeVisible();
+  await admin.goto(`/en/settings/audit?q=${encodeURIComponent("Changed their account photo")}`);
+  await expect(admin.getByRole("row").filter({ hasText: name }).first().locator("[data-person-avatar] img")).toBeVisible();
+
   // Not an image: refused before anything is sent.
   await page.getByRole("button", { name }).click();
   await page.getByRole("menuitem", { name: "Change photo" }).click();

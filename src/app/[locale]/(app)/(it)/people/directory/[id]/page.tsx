@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { WorkstationChecksCard } from "@/components/workstation/checks-card";
 import { ItFormsCard } from "@/components/it-forms/forms-card";
 import { ArrowLeft, IdCard, Mail, Pencil, Phone, Smartphone } from "lucide-react";
@@ -44,7 +45,9 @@ export default function EmployeePage({ params }: PageProps<"/[locale]/people/dir
           ) : (
             <StatusBadge tone="neutral">{t("people.directory.left")}</StatusBadge>
           )}
-          <h1 className="text-2xl font-semibold tracking-tight">{person.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            <Person name={person.name} employeeId={person.id} size="md" />
+          </h1>
           <p className="text-muted-foreground">
             {person.employeeNumber && (
               <>

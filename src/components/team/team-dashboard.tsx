@@ -1,5 +1,6 @@
 "use client";
 
+import { Person, PersonAvatar } from "@/components/person";
 import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardList, Eye, Loader, Lock, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { StatusBadge } from "@/components/status-badge";
@@ -83,7 +84,7 @@ function Workload({ members }: { members: Dashboard["members"] }) {
             {members.map((m) => (
               <tr key={m.id} className="border-b align-top last:border-0" data-member={m.name}>
                 <th scope="row" className="p-2 text-start font-medium">
-                  {m.name}
+                  <Person name={m.name} userId={m.id} />
                   {m.away.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1" aria-label={t("away")}>
                       {m.away.map((a, i) => (
@@ -132,7 +133,7 @@ function TaskList({ title, empty, tasks, onOpen }: { title: string; empty: strin
                   {x.title}
                 </button>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {x.assigneeName}
+                  <Person name={x.assigneeName} />
                   <PriorityBadge priority={x.priority} />
                   <DueLabel task={x} />
                   {x.confidential && <ConfidentialMark />}
@@ -162,6 +163,7 @@ function Activity({ items, onOpen }: { items: Dashboard["activity"]; onOpen: (id
             {items.map((a) => (
               <li key={a.id}>
                 <p>
+                  <PersonAvatar name={a.userName} />{" "}
                   {t(`events.${a.kind}`, { name: a.userName, progress: a.progress ?? 0, status: "" })}:{" "}
                   <button type="button" onClick={() => onOpen(a.taskId)} className="font-medium hover:text-primary">
                     {a.title}

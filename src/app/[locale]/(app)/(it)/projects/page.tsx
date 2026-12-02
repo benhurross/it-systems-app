@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -36,7 +37,10 @@ export default function ProjectsPage() {
         </Link>
       ),
     }),
-    col.accessor("ownerName", { header: t("projects.owner"), cell: (info) => info.getValue() ?? "—" }),
+    col.accessor("ownerName", {
+      header: t("projects.owner"),
+      cell: (info) => (info.getValue() ? <Person name={info.getValue()} userId={info.row.original.ownerId} /> : "—"),
+    }),
     col.accessor("status", {
       header: t("projects.status"),
       filterFn: "arrHas",

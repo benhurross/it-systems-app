@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonAvatar } from "@/components/person";
 import { BellRing, Check, Ticket } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { EnumBadge } from "@/components/badges";
@@ -57,7 +58,9 @@ export function AlertsPanel({ alerts }: { alerts: Alert[] }) {
                   <EnumBadge kind="deviceStatus" value={alert.kind} />
                 </div>
                 {alert.acknowledgedByName && (
-                  <p className="text-xs text-muted-foreground">{t("alerts.acknowledgedBy", { name: alert.acknowledgedByName })}</p>
+                  <p className="text-xs text-muted-foreground">
+                    <PersonAvatar name={alert.acknowledgedByName} userId={alert.acknowledgedBy} /> {t("alerts.acknowledgedBy", { name: alert.acknowledgedByName })}
+                  </p>
                 )}
                 <div className="flex flex-wrap gap-2">
                   {alert.status === "open" && (

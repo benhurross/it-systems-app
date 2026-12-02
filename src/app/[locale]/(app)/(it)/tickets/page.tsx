@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { NewTicketDialog } from "@/components/tickets/new-ticket-dialog";
 import { Plus, Siren } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -45,7 +46,10 @@ export default function TicketsPage() {
       header: t("tickets.subject"),
       cell: (info) => <span className="line-clamp-1 max-w-72">{info.getValue()}</span>,
     }),
-    col.accessor("requesterName", { header: t("tickets.requester") }),
+    col.accessor("requesterName", {
+      header: t("tickets.requester"),
+      cell: (info) => <Person name={info.getValue()} employeeId={info.row.original.requesterId} />,
+    }),
     col.accessor("type", {
       header: t("tickets.type"),
       filterFn: "arrHas",
@@ -82,7 +86,12 @@ export default function TicketsPage() {
       id: "assignee",
       header: t("tickets.assignee"),
       filterFn: "arrHas",
-      cell: (info) => info.row.original.assigneeName ?? <span className="text-muted-foreground">{t("tickets.unassigned")}</span>,
+      cell: (info) =>
+        info.row.original.assigneeName ? (
+          <Person name={info.row.original.assigneeName} userId={info.row.original.assigneeId} />
+        ) : (
+          <span className="text-muted-foreground">{t("tickets.unassigned")}</span>
+        ),
     }),
     col.accessor("dueAt", {
       header: t("tickets.sla"),

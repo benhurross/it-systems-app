@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { CalendarClock, Download, Info, Pencil, Plus, Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useMemo, useState } from "react";
@@ -229,11 +230,13 @@ export default function KpisPage() {
                   <h2 className="text-base font-semibold">
                     {role || t(`kpis.levels.${rows[0].level}`)}
                   </h2>
-                  <span className="text-sm font-normal text-muted-foreground">
-                    {[
-                      t(`kpis.levels.${rows[0].level}`),
-                      ...new Set(rows.map((r) => r.ownerName).filter(Boolean)),
-                    ].join(" · ")}
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-normal text-muted-foreground">
+                    {t(`kpis.levels.${rows[0].level}`)}
+                    {[...new Set(rows.map((r) => r.ownerName).filter(Boolean))].map((owner) => (
+                      <span key={owner}>
+                        · <Person name={owner} />
+                      </span>
+                    ))}
                   </span>
                 </CardTitle>
                 {score &&

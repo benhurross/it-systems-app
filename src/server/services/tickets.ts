@@ -76,7 +76,7 @@ export async function getTicket(user: SessionUser, id: number) {
   const [comments, history, asset, card] = await Promise.all([
     db.select().from(ticketComments).where(eq(ticketComments.ticketId, id)).orderBy(asc(ticketComments.createdAt), asc(ticketComments.id)),
     db
-      .select({ id: auditLog.id, at: auditLog.at, userName: auditLog.userName, action: auditLog.action, summary: auditLog.summary })
+      .select({ id: auditLog.id, at: auditLog.at, userId: auditLog.userId, userName: auditLog.userName, action: auditLog.action, summary: auditLog.summary })
       .from(auditLog)
       .where(and(eq(auditLog.entity, "ticket"), eq(auditLog.entityId, String(id))))
       .orderBy(asc(auditLog.at), asc(auditLog.id)),

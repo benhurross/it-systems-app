@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -44,7 +45,7 @@ export default function ItFormsPage() {
       ),
     }),
     col.accessor("employeeName", { header: t("itForms.employee"), cell: (info) => info.getValue() || "—" }),
-    col.accessor("createdByName", { header: t("itForms.filledBy") }),
+    col.accessor("createdByName", { header: t("itForms.filledBy"), cell: (info) => <Person name={info.getValue()} /> }),
   ];
 
   return (

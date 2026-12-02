@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -39,7 +40,7 @@ export default function WorkstationChecksPage() {
     col.accessor("result", { header: t("workstation.result"), filterFn: "arrHas", cell: (info) => <EnumBadge kind="workstationResult" value={info.getValue()} /> }),
     col.accessor("toFix", { header: t("workstation.toFix"), cell: (info) => (info.getValue() ? format.number(info.getValue()) : "—") }),
     col.accessor((c) => (c.readAt ? "read" : "unread"), { id: "read", header: t("workstation.read"), filterFn: "arrHas", cell: (info) => <ReadState readAt={info.row.original.readAt} /> }),
-    col.accessor("checkedByName", { header: t("workstation.checkedBy") }),
+    col.accessor("checkedByName", { header: t("workstation.checkedBy"), cell: (info) => <Person name={info.getValue()} /> }),
   ];
 
   return (

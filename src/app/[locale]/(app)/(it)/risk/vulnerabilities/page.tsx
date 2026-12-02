@@ -1,5 +1,6 @@
 "use client";
 
+import { Person } from "@/components/person";
 import { Bug, CalendarX, Plus, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -79,7 +80,10 @@ export default function VulnerabilitiesPage() {
       filterFn: "arrHas",
       cell: (info) => <EnumBadge kind="vulnStatus" value={info.getValue()} />,
     }),
-    col.accessor("ownerName", { header: t("vulns.owner"), cell: (info) => info.getValue() ?? "—" }),
+    col.accessor("ownerName", {
+      header: t("vulns.owner"),
+      cell: (info) => (info.getValue() ? <Person name={info.getValue()} userId={info.row.original.ownerId} /> : "—"),
+    }),
   ];
 
   return (
