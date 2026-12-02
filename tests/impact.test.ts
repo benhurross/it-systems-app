@@ -40,8 +40,12 @@ describe("what a delete takes with it", () => {
 
   it("counts a project's tasks, a vendor's contracts and purchases, and a KPI's figures", async () => {
     const [project] = await db.select().from(s.projects).limit(1);
-    const tasks = (await db.select({ n: count() }).from(s.projectTasks).where(eq(s.projectTasks.projectId, project.id)))[0].n;
-    expect((await deleteImpact("project", project.id)).goes).toEqual(tasks ? [{ what: "projectTasks", count: tasks }] : []);
+    const tasks = (await db.select({ n: count() }).from(s.teamTasks).where(eq(s.teamTasks.projectId, project.id)))[0].n;
+    const phases = (await db.select({ n: count() }).from(s.projectPhases).where(eq(s.projectPhases.projectId, project.id)))[0].n;
+    expect((await deleteImpact("project", project.id)).goes).toEqual([
+      ...(tasks ? [{ what: "projectTasks", count: tasks }] : []),
+      ...(phases ? [{ what: "phases", count: phases }] : []),
+    ]);
     const [vendor] = await db.select().from(s.vendors).limit(1);
     const vendorImpact = await deleteImpact("vendor", vendor.id);
     expect(vendorImpact.goes).toEqual([]);

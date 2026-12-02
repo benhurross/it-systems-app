@@ -19,7 +19,7 @@ import {
   monitorChecks,
   networkOutlets,
   projects,
-  projectTasks,
+  projectPhases,
   purchases,
   relationships,
   risks,
@@ -78,8 +78,11 @@ const LINKS: Record<ImpactKind, { goes: [string, PgTable, (id: number) => SQL | 
     ],
   },
   project: {
-    goes: [["projectTasks", projectTasks, (id) => eq(projectTasks.projectId, id)]],
-    unlinked: [["teamTasks", teamTasks, (id) => eq(teamTasks.projectId, id)]],
+    goes: [
+      ["projectTasks", teamTasks, (id) => eq(teamTasks.projectId, id)],
+      ["phases", projectPhases, (id) => eq(projectPhases.projectId, id)],
+    ],
+    unlinked: [],
   },
   vendor: {
     goes: [],

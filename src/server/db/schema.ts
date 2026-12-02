@@ -494,18 +494,26 @@ export const projects = pgTable("projects", {
   updatedAt: updatedAt(),
 });
 
-export const projectTasks = pgTable("project_tasks", {
-  id: id(),
-  projectId: integer()
-    .notNull()
-    .references(() => projects.id, { onDelete: "cascade" }),
-  title: text().notNull(),
-  assigneeId: text().references(() => users.id, { onDelete: "set null" }),
-  status: text().$type<TaskStatus>().notNull().default("todo"),
-  dueDate: day(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+/**
+ * A project's phases, in order (Planning, Procurement, …), each with the days it runs. Its tasks are
+ * Team Management tasks, dated within it; a phase is finished when all its tasks are confirmed.
+ */
+export const projectPhases = pgTable(
+  "project_phases",
+  {
+    id: id(),
+    projectId: integer()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    position: smallint().notNull().default(0),
+    startDate: day(),
+    endDate: day(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.projectId)],
+);
 
 // ---------------------------------------------------------------- risk and security
 
@@ -1033,7 +1041,10 @@ export const teamTasks = pgTable(
     confidential: boolean().notNull().default(false),
     /** Copies of one task given to several members share this; null for a task given to one. */
     groupId: text(),
-    projectId: integer().references(() => projects.id, { onDelete: "set null" }),
+    /** A project's task: the project and phase it is in, and the day it starts (it is due on dueDate). */
+    projectId: integer().references(() => projects.id, { onDelete: "cascade" }),
+    phaseId: integer().references(() => projectPhases.id, { onDelete: "set null" }),
+    startDate: day(),
     startedAt: timestamp({ withTimezone: true }),
     doneAt: timestamp({ withTimezone: true }),
     confirmedAt: timestamp({ withTimezone: true }),
@@ -1043,7 +1054,7 @@ export const teamTasks = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.assigneeId), index().on(t.status), index().on(t.groupId)],
+  (t) => [index().on(t.assigneeId), index().on(t.status), index().on(t.groupId), index().on(t.projectId), index().on(t.phaseId)],
 );
 
 /** A task's timeline: what was done to it, by whom; a note is the manager's alone. */

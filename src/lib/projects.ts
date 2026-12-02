@@ -9,3 +9,30 @@ export function isProjectOverdue(project: { dueDate: string | null; status: Proj
 export function projectProgress(done: number, total: number) {
   return total ? done / total : 0;
 }
+
+/** The phases a new project starts with, by key; their names are written in the creator's language. */
+export const STARTING_PHASES = ["planning", "procurement", "implementation", "testing", "handover"] as const;
+
+const DAY_MS = 86_400_000;
+const toDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * The project's days shared out among its phases, one after another, as evenly as whole days
+ * allow; with no start or due date, the phases have no dates yet.
+ */
+export function spreadPhases(start: string | null, due: string | null, count: number): { startDate: string | null; endDate: string | null }[] {
+  if (!start || !due || due < start || count === 0) return Array.from({ length: count }, () => ({ startDate: null, endDate: null }));
+  const first = Date.parse(`${start}T00:00:00Z`);
+  const days = Math.round((Date.parse(`${due}T00:00:00Z`) - first) / DAY_MS) + 1;
+  return Array.from({ length: count }, (_, i) => {
+    const from = Math.floor((days * i) / count);
+    const to = Math.max(from, Math.floor((days * (i + 1)) / count) - 1);
+    return { startDate: toDay(first + from * DAY_MS), endDate: toDay(first + to * DAY_MS) };
+  });
+}
+
+/** Whether a task's days fall within its phase's (a side the phase leaves open is not checked). */
+export function withinPhase(task: { startDate: string | null; dueDate: string | null }, phase: { startDate: string | null; endDate: string | null }) {
+  const days = [task.startDate, task.dueDate].filter((d): d is string => !!d);
+  return days.every((d) => (!phase.startDate || d >= phase.startDate) && (!phase.endDate || d <= phase.endDate));
+}

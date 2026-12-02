@@ -270,16 +270,6 @@ describe("finance", () => {
   });
 });
 
-describe("projects", () => {
-  it("counts finished tasks towards progress", async () => {
-    const project = await projects.createProject({ name: "Test rollout", description: null, ownerId: it_.id, status: "active", startDate: null, dueDate: null }, it_);
-    const task = await projects.createTask(project.id, { title: "Step one", assigneeId: null, status: "todo", dueDate: null }, it_);
-    await projects.createTask(project.id, { title: "Step two", assigneeId: null, status: "todo", dueDate: null }, it_);
-    await projects.updateTask(task.id, { title: "Step one", assigneeId: null, status: "done", dueDate: null }, it_);
-    expect(await projects.getProject(project.id)).toMatchObject({ taskCount: 2, doneCount: 1 });
-  });
-});
-
 describe("risk and vulnerabilities", () => {
   it("stamps the resolution date when a vulnerability is resolved", async () => {
     const v = await risk.createVulnerability(

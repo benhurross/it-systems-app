@@ -69,7 +69,8 @@
         "assets": "الأصول: {count}",
         "placedAssets": "الأصول الموضوعة عليه: {count}",
         "kpiYears": "سنوات المستهدفات: {count}",
-        "kpiFigures": "الأرقام: {count}"
+        "kpiFigures": "الأرقام: {count}",
+        "phases": "{count, plural, one {مرحلة واحدة} other {# مراحل}}"
       }
     },
     "chosen": "{count, plural, other {تم اختيار #}}",
@@ -539,7 +540,10 @@
     "kpiCode": "لمؤشر آخر هذا الرمز.",
     "mobile": "أدخل رقم جوال: أرقام فقط، ويمكن أن يبدأ بـ +، من 7 إلى 15 رقمًا.",
     "requesterName": "اذكر المسمى الوظيفي للمسؤول أو اسم الشخص.",
-    "assigneeRequired": "اختر عضوًا واحدًا على الأقل."
+    "assigneeRequired": "اختر عضوًا واحدًا على الأقل.",
+    "phaseNeedsProject": "اختر المشروع الذي تتبعه هذه المرحلة.",
+    "phaseNotInProject": "هذه المرحلة ليست ضمن هذا المشروع.",
+    "outsidePhase": "يجب أن تقع تواريخ المهمة ضمن تواريخ مرحلتها."
   },
   "settings": {
     "title": "الإعدادات",
@@ -1456,7 +1460,7 @@
   },
   "projects": {
     "title": "المشاريع",
-    "intro": "مشاريع تقنية المعلومات مع مسؤوليها ومواعيدها ولوحات مهامها.",
+    "intro": "مشاريع تقنية المعلومات على مراحل، ومهامها على مخطط زمني. المهام هي مهام إدارة الفريق.",
     "new": "مشروع جديد",
     "edit": "تعديل المشروع",
     "name": "المشروع",
@@ -1470,18 +1474,46 @@
     "saved": "تم حفظ المشروع.",
     "back": "كل المشاريع",
     "overdue": "متأخر",
-    "board": "لوحة المهام",
     "addTask": "إضافة مهمة",
-    "task": "المهمة",
     "assignee": "مسندة إلى",
     "unassigned": "غير مسندة",
-    "moveTo": "نقل {title} إلى {status}",
-    "deleteTask": "حذف {title}",
-    "taskSaved": "تم حفظ المهمة.",
-    "taskDeleted": "تم حذف المهمة.",
-    "empty": "لا توجد مهام",
     "noProjects": "لا توجد مشاريع بعد.",
-    "deleteDetail": "تُحذف مهامه معه."
+    "deleteDetail": "تُحذف مراحله ومهامه معه.",
+    "phases": "المراحل",
+    "phasesHint": "تُقسَّم أيام المشروع بينها بهذا الترتيب. يمكنك تغييرها لاحقًا في صفحة المشروع.",
+    "phase": "المرحلة",
+    "phaseName": "المرحلة {number}",
+    "removePhase": "إزالة {name}",
+    "addPhase": "إضافة مرحلة",
+    "editPhase": "تعديل المرحلة",
+    "phaseEnd": "تاريخ الانتهاء",
+    "phaseSaved": "تم حفظ المرحلة.",
+    "phaseDeleted": "تمت إزالة المرحلة: تبقى مهامها في المشروع.",
+    "startingPhases": {
+      "planning": "التخطيط",
+      "procurement": "الشراء",
+      "implementation": "التنفيذ",
+      "testing": "الاختبار",
+      "handover": "التسليم"
+    },
+    "timeline": "المخطط الزمني",
+    "today": "اليوم",
+    "noPhase": "بدون مرحلة",
+    "noPhases": "لا توجد مراحل بعد. أضف مرحلة لبدء التخطيط.",
+    "noDates": "بدون تواريخ بعد",
+    "addTaskTo": "إضافة مهمة إلى {phase}",
+    "phaseProgress": "{done} من {total} مهام مؤكدة",
+    "finished": "منتهية",
+    "movePhaseUp": "نقل {name} إلى الأمام",
+    "movePhaseDown": "نقل {name} إلى الخلف",
+    "phaseActions": "إجراءات {name}",
+    "deletePhase": "إزالة المرحلة",
+    "deletePhaseConfirm": "إزالة المرحلة {name}؟",
+    "deletePhaseDetail": "تبقى مهامها في المشروع بدون مرحلة.",
+    "taskCount": "{count, plural, one {مهمة واحدة} other {# مهام}}",
+    "confidentialHidden": "المهام السرية لا يراها إلا العضو المكلّف بها والمسؤولون.",
+    "allDone": "اكتملت جميع المراحل.",
+    "markCompleted": "تعيين المشروع كمكتمل"
   },
   "finance": {
     "title": "المالية",
@@ -2962,7 +2994,10 @@
     "sharedWith": "مُسندة أيضًا إلى",
     "sharedHint": "لكل منهم نسخته الخاصة، تُحرَّك وتُراجَع على حدة.",
     "sharedCount": "{count, plural, one {مشتركة مع شخص آخر} other {مشتركة مع # آخرين}}",
-    "assigneesPlaceholder": "اختر الأعضاء"
+    "assigneesPlaceholder": "اختر الأعضاء",
+    "phase": "المرحلة",
+    "phaseNote": "يجب أن تقع تواريخها ضمن تواريخ المرحلة.",
+    "startDate": "البداية"
   },
   "sessions": {
     "title": "أين سجّلت الدخول",

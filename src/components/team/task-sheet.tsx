@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useApi, useApiMutation } from "@/hooks/use-api";
+import { Link } from "@/i18n/navigation";
 import { useFormat } from "@/hooks/use-format";
 import { api } from "@/lib/api";
 import type { TeamTask, TeamTaskDetail, TeamTaskEvent } from "@/lib/api-types";
@@ -93,7 +94,17 @@ function Facts({ task, manager }: { task: TeamTaskDetail; manager: boolean }) {
     ...(manager ? [[t("assignee"), task.assigneeName ? <Person key="assignee" name={task.assigneeName} userId={task.assigneeId} /> : "—"] as [string, React.ReactNode]] : []),
     [t("requester"), requester(task)],
     [t("dueDate"), <DueLabel key="due" task={task} />],
-    ...(task.projectName ? [[t("project"), task.projectName] as [string, React.ReactNode]] : []),
+    ...(task.projectName && task.projectId
+      ? [
+          [
+            t("project"),
+            <Link key="project" href={`/projects/${task.projectId}`} className="text-primary hover:underline">
+              {[task.projectName, task.phaseName].filter(Boolean).join(" · ")}
+            </Link>,
+          ] as [string, React.ReactNode],
+        ]
+      : []),
+    ...(task.startDate ? [[t("startDate"), format.date(task.startDate)] as [string, React.ReactNode]] : []),
     [
       t("createdBy"),
       <span key="created">

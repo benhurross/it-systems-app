@@ -8,7 +8,9 @@ import { EnumBadge } from "@/components/badges";
 import { columnHelper, DataTable } from "@/components/data-table";
 import { PageHeader } from "@/components/page-header";
 import { TaskProgress } from "@/components/projects/progress-cell";
+import { useCurrentUser } from "@/components/app-shell/current-user";
 import { ProjectDialog } from "@/components/projects/project-dialogs";
+import { can } from "@/lib/permissions";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/hooks/use-api";
@@ -28,6 +30,7 @@ export default function ProjectsPage() {
   const { data = [], isLoading } = useApi<Project[]>("/projects");
   const today = isoDate();
 
+  const me = useCurrentUser();
   const columns = [
     col.accessor("name", {
       header: t("projects.name"),
@@ -71,10 +74,13 @@ export default function ProjectsPage() {
         title={t("projects.title")}
         description={t("projects.intro")}
         actions={
-          <Button onClick={() => setAdding(true)}>
-            <Plus />
-            {t("projects.new")}
-          </Button>
+          // Only an Admin starts a project; the server holds to it too.
+          can(me.role, "manager") && (
+            <Button onClick={() => setAdding(true)}>
+              <Plus />
+              {t("projects.new")}
+            </Button>
+          )
         }
       />
       <DataTable

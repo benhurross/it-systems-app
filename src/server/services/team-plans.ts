@@ -3,7 +3,7 @@ import { addDays, isoDate } from "@/lib/dates";
 import { can } from "@/lib/permissions";
 import { isOverdue, type PlanInput } from "@/lib/team";
 import { db } from "../db";
-import { projectTasks, teamPlans, teamTaskEvents, teamTasks, tickets, users } from "../db/schema";
+import { teamPlans, teamTaskEvents, teamTasks, tickets, users } from "../db/schema";
 import { forbidden, notFound, one } from "../http";
 import type { SessionUser } from "../auth";
 import { listAssignees } from "./team";
@@ -74,11 +74,12 @@ export async function teamDashboard(now = new Date()) {
       .from(tickets)
       .where(and(isNotNull(tickets.assigneeId), inArray(tickets.status, [...OPEN_TICKETS])))
       .groupBy(tickets.assigneeId),
+    // Of their open tasks, those in a project.
     db
-      .select({ assigneeId: projectTasks.assigneeId, open: count() })
-      .from(projectTasks)
-      .where(and(isNotNull(projectTasks.assigneeId), notInArray(projectTasks.status, ["done"])))
-      .groupBy(projectTasks.assigneeId),
+      .select({ assigneeId: teamTasks.assigneeId, open: count() })
+      .from(teamTasks)
+      .where(and(isNotNull(teamTasks.assigneeId), isNotNull(teamTasks.projectId), notInArray(teamTasks.status, ["confirmed"])))
+      .groupBy(teamTasks.assigneeId),
     db.select().from(teamPlans).where(and(lte(teamPlans.startDate, weekEnd), gte(teamPlans.endDate, today), inArray(teamPlans.kind, ["exam", "training", "leave", "out_of_office"]))),
     db
       .select({ id: teamTaskEvents.id, kind: teamTaskEvents.kind, userName: teamTaskEvents.userName, at: teamTaskEvents.at, taskId: teamTaskEvents.taskId, title: teamTasks.title, progress: teamTaskEvents.progress })

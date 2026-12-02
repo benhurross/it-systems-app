@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { z } from "zod";
 import { isPlaceholderEmail } from "@/lib/people";
+import { withinPhase } from "@/lib/projects";
 import { can, IT_ROLES } from "@/lib/permissions";
 import { addDays, isoDate } from "@/lib/dates";
 import { memberMayMove, type TaskAction, type TaskEventKind, type TaskStatus, type TeamTaskCreate, type TeamTaskInput } from "@/lib/team";
 import { db } from "../db";
-import { projects, teamTaskEvents, teamTasks, users } from "../db/schema";
+import { projectPhases, projects, teamTaskEvents, teamTasks, users } from "../db/schema";
 import { badRequest, forbidden, notFound, one } from "../http";
 import { getMailConfig } from "../mail/config";
 import { queueEmail } from "../mail/outbox";
@@ -29,6 +31,7 @@ const columns = {
   task: teamTasks,
   assigneeName: assignee.name,
   projectName: projects.name,
+  phaseName: projectPhases.name,
   /** The updates and comments on it, as its card counts them (never the manager's notes). */
   updates: sql<number>`(select count(*) from ${teamTaskEvents} where ${teamTaskEvents.taskId} = ${teamTasks.id} and ${teamTaskEvents.kind} in ('comment', 'progress', 'returned'))`.mapWith(Number),
   /** How many members have this task, counting this one: 1 unless it was given to several. */
@@ -42,9 +45,10 @@ export async function listTasks(actor: Actor) {
     .from(teamTasks)
     .leftJoin(assignee, eq(assignee.id, teamTasks.assigneeId))
     .leftJoin(projects, eq(projects.id, teamTasks.projectId))
+    .leftJoin(projectPhases, eq(projectPhases.id, teamTasks.phaseId))
     .where(isManager(actor) ? undefined : eq(teamTasks.assigneeId, actor.id))
     .orderBy(asc(teamTasks.dueDate), desc(teamTasks.id));
-  return rows.map((r) => ({ ...r.task, assigneeName: r.assigneeName, projectName: r.projectName, updates: r.updates, shared: r.shared }));
+  return rows.map((r) => ({ ...r.task, assigneeName: r.assigneeName, projectName: r.projectName, phaseName: r.phaseName, updates: r.updates, shared: r.shared }));
 }
 
 async function visibleTask(id: number, actor: Actor): Promise<Task> {
@@ -62,6 +66,7 @@ export async function getTask(id: number, actor: Actor) {
     .from(teamTasks)
     .leftJoin(assignee, eq(assignee.id, teamTasks.assigneeId))
     .leftJoin(projects, eq(projects.id, teamTasks.projectId))
+    .leftJoin(projectPhases, eq(projectPhases.id, teamTasks.phaseId))
     .where(eq(teamTasks.id, id));
   const events = await db
     .select()
@@ -79,7 +84,7 @@ export async function getTask(id: number, actor: Actor) {
           .where(and(eq(teamTasks.groupId, row.task.groupId), ne(teamTasks.id, id)))
           .orderBy(asc(assignee.name))
       : [];
-  return { ...row.task, assigneeName: row.assigneeName, projectName: row.projectName, updates: row.updates, shared: row.shared, events, group };
+  return { ...row.task, assigneeName: row.assigneeName, projectName: row.projectName, phaseName: row.phaseName, updates: row.updates, shared: row.shared, events, group };
 }
 /** Every kind of event but the manager's private notes. */
 const MEMBER_EVENTS: TaskEventKind[] = ["created", "edited", "reassigned", "started", "progress", "comment", "done", "confirmed", "returned", "reopened", "moved"];
@@ -102,11 +107,27 @@ async function event(taskId: number, actor: Actor, kind: TaskEventKind, more: { 
 }
 
 /**
+ * A task in a project's phase: the phase is the project's, and the task's days fall within the
+ * phase's. Reported on the form's fields, as the form's own checks are.
+ */
+async function checkPhase(input: { projectId: number | null; phaseId: number | null; startDate: string | null; dueDate: string | null }) {
+  if (input.projectId) one(await db.select({ id: projects.id }).from(projects).where(eq(projects.id, input.projectId)));
+  if (!input.phaseId) return;
+  const [phase] = await db.select().from(projectPhases).where(eq(projectPhases.id, input.phaseId));
+  if (!phase || phase.projectId !== input.projectId) throw new z.ZodError([{ code: "custom", path: ["phaseId"], message: "validation.phaseNotInProject", input: input.phaseId }]);
+  if (!withinPhase(input, phase)) {
+    const path = input.startDate && phase.startDate && input.startDate < phase.startDate ? "startDate" : "dueDate";
+    throw new z.ZodError([{ code: "custom", path: [path], message: "validation.outsidePhase", input: input[path] }]);
+  }
+}
+
+/**
  * A new task, for one member or several. Several get a copy each, sharing a group: each moves,
  * reports and is reviewed on their own copy. Each is told of theirs.
  */
 export async function createTask(input: TeamTaskCreate, actor: Actor) {
   if (!isManager(actor)) throw forbidden();
+  await checkPhase(input);
   const { assigneeIds, ...fields } = input;
   const ids = [...new Set(assigneeIds)];
   for (const id of ids) await checkAssignee(id);
@@ -127,6 +148,7 @@ export async function updateTask(id: number, input: TeamTaskInput, actor: Actor)
   if (!isManager(actor)) throw forbidden();
   const before = await visibleTask(id, actor);
   await checkAssignee(input.assigneeId);
+  await checkPhase(input);
   const task = one(await db.update(teamTasks).set(input).where(eq(teamTasks.id, id)).returning());
   if (before.assigneeId !== task.assigneeId) {
     await event(id, actor, "reassigned");

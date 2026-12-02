@@ -133,14 +133,15 @@ describe("create, read and update for every register", () => {
     await expect(finance.deleteVendor(vendor.id, user)).rejects.toThrow();
   });
 
-  it("projects and tasks", async () => {
+  it("projects and their phases", async () => {
+    const admin = await asUser("admin@applus.test");
     const input = { name: "CRUD project", description: null, ownerId: null, status: "planned" as const, startDate: null, dueDate: null };
-    const project = await projects.createProject(input, user);
-    expect((await projects.updateProject(project.id, { ...input, status: "active" }, user)).status).toBe("active");
-    const task = await projects.createTask(project.id, { title: "Only task", assigneeId: null, status: "todo", dueDate: null }, user);
-    await projects.deleteTask(task.id, user);
-    expect((await projects.getProject(project.id)).tasks).toEqual([]);
-    expect((await projects.listProjects()).some((p) => p.name === "CRUD project")).toBe(true);
+    const project = await projects.createProject({ ...input, phases: [] }, admin);
+    expect((await projects.updateProject(project.id, { ...input, status: "active" }, admin)).status).toBe("active");
+    const phase = await projects.createPhase(project.id, { name: "Only phase", startDate: null, endDate: null }, admin);
+    await projects.deletePhase(phase.id, admin);
+    expect((await projects.getProject(project.id, admin)).phases).toEqual([]);
+    expect((await projects.listProjects(admin)).some((p) => p.name === "CRUD project")).toBe(true);
   });
 
   it("risks and vulnerabilities", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { PersonAvatar } from "@/components/person";
-import { CalendarClock, Lock, MessageSquare, MoreHorizontal, Plus, Users } from "lucide-react";
+import { CalendarClock, FolderKanban, Lock, MessageSquare, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ export function TaskBoard({
 
   return (
     <div className="@container" data-task-board>
-      <div className="grid items-start gap-4 @2xl:grid-cols-2 @4xl:grid-cols-4">
+      <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-2 @4xl:grid-cols-4">
         {TASK_STATUSES.map((status) => {
           const column = tasks.filter((x) => x.status === status);
           const dragged = tasks.find((x) => x.id === dragging);
@@ -71,7 +71,7 @@ export function TaskBoard({
                 setDragging(null);
               }}
               className={cn(
-                "flex min-h-72 flex-col gap-3 rounded-3xl p-3 transition-[box-shadow,background-color] duration-150",
+                "flex min-h-72 min-w-0 flex-col gap-3 rounded-3xl p-3 transition-[box-shadow,background-color] duration-150",
                 look.column,
                 dragging !== null && accepts && "ring-2 ring-dashed ring-foreground/15",
                 over === status && "ring-2 ring-primary ring-offset-2 ring-offset-background",
@@ -161,7 +161,7 @@ function TaskCard({
       onDragEnd={onDragEnd}
       data-task={task.id}
       className={cn(
-        "group relative rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900 ring-1 ring-black/5 transition-[transform,box-shadow,opacity] duration-150 dark:ring-white/10",
+        "group relative min-w-0 rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900 ring-1 ring-black/5 transition-[transform,box-shadow,opacity] duration-150 dark:ring-white/10",
         moves.length > 0 && "cursor-grab active:cursor-grabbing",
         "hover:-translate-y-0.5 hover:shadow-md focus-within:shadow-md",
         dragging && "rotate-1 opacity-60",
@@ -208,6 +208,12 @@ function TaskCard({
           {task.title}
         </button>
       </h3>
+      {task.projectName && (
+        <p className="mt-1.5 flex min-w-0 items-center gap-1 text-xs font-medium text-primary" data-task-project>
+          <FolderKanban className="size-3 shrink-0" aria-hidden />
+          <span className="truncate">{[task.projectName, task.phaseName].filter(Boolean).join(" · ")}</span>
+        </p>
+      )}
       {task.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground" dir="auto">{task.description}</p>}
       <p className="mt-1 text-xs text-muted-foreground">{t("from", { name: requester(task) })}</p>
 

@@ -261,12 +261,13 @@ export const projectInput = z.object({
   dueDate: optionalDay,
 });
 
-export const taskInput = z.object({
-  title: name,
-  assigneeId: optionalUser,
-  status: z.enum(TASK_STATUSES),
-  dueDate: optionalDay,
-});
+/** A new project: its phases' names, in order, from the starting list the creator may change. */
+export const projectCreate = projectInput.extend({ phases: z.array(z.string().trim().min(1).max(80)).max(20).default([]) });
+
+/** A project's phase: its name and the days it runs. */
+export const phaseInput = z
+  .object({ name: z.string().trim().min(1).max(80), startDate: optionalDay, endDate: optionalDay })
+  .refine((p) => !p.startDate || !p.endDate || p.endDate >= p.startDate, { message: "validation.endBeforeStart", path: ["endDate"] });
 
 const score = z.number().int().min(1).max(5);
 

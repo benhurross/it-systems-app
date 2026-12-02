@@ -211,6 +211,20 @@
       "when": 1796215602408,
       "tag": "0029_team_task_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796219946593,
+      "tag": "0030_project_phases",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796219957496,
+      "tag": "0031_project_tasks_to_team",
+      "breakpoints": true
     }
   ]
 }

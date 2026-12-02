@@ -37,18 +37,27 @@ const taskFields = z.object({
   dueDate: day,
   confidential: z.boolean().default(false),
   projectId: z.number().int().positive().nullish().transform((v) => v ?? null),
+  /** In a project: the phase it is in, and the day it starts (it is due on dueDate). */
+  phaseId: z.number().int().positive().nullish().transform((v) => v ?? null),
+  startDate: day,
 });
 const namedRequester = <T extends { requester: string; requesterName: string | null }>(t: T) => (t.requester !== "executive" && t.requester !== "other") || !!t.requesterName;
 const requesterNameRule = { message: "validation.requesterName", path: ["requesterName"] };
+const startsBeforeDue = <T extends { startDate: string | null; dueDate: string | null }>(t: T) => !t.startDate || !t.dueDate || t.startDate <= t.dueDate;
+const startsBeforeDueRule = { message: "validation.endBeforeStart", path: ["dueDate"] };
+const phaseNeedsProject = <T extends { phaseId: number | null; projectId: number | null }>(t: T) => !t.phaseId || !!t.projectId;
+const phaseNeedsProjectRule = { message: "validation.phaseNeedsProject", path: ["projectId"] };
 
 /** A change to one task, given to one member. */
-export const teamTaskInput = taskFields.refine(namedRequester, requesterNameRule);
+export const teamTaskInput = taskFields.refine(namedRequester, requesterNameRule).refine(startsBeforeDue, startsBeforeDueRule).refine(phaseNeedsProject, phaseNeedsProjectRule);
 
 /** A new task, given to one member or several: several get a copy each, linked as a group. */
 export const teamTaskCreate = taskFields
   .omit({ assigneeId: true })
   .extend({ assigneeIds: z.array(z.string().min(1)).min(1, "validation.assigneeRequired").max(30) })
-  .refine(namedRequester, requesterNameRule);
+  .refine(namedRequester, requesterNameRule)
+  .refine(startsBeforeDue, startsBeforeDueRule)
+  .refine(phaseNeedsProject, phaseNeedsProjectRule);
 export type TeamTaskCreate = z.output<typeof teamTaskCreate>;
 
 export type TeamTaskInput = z.output<typeof teamTaskInput>;

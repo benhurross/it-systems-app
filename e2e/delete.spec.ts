@@ -35,16 +35,20 @@ async function deleteIt(page: Page, name: string, links: string[] = []) {
   await expect(page.getByText(`${name} deleted.`)).toBeVisible();
 }
 
-test("a project is deleted with its tasks, from its page", async ({ page }, info) => {
+test("a project is deleted with its phases and tasks, from its page, by an Admin", async ({ browser }, info) => {
+  const context = await browser.newContext({ storageState: session("admin") });
+  const page = await context.newPage();
   const console = watchConsole(page);
   const name = unique(info, "Old demo project");
-  const id = await make(page, "/projects", { name, status: "planned" });
-  await make(page, `/projects/${id}/tasks`, { title: "A task", status: "todo" });
+  const id = await make(page, "/projects", { name, status: "planned", phases: ["Planning", "Testing"] });
+  const [someone] = (await (await page.request.get("/api/team/assignees")).json()) as { id: string }[];
+  await make(page, "/team/tasks", { title: "A task", requester: "it_manager", priority: "low", projectId: id, assigneeIds: [someone.id] });
   await page.goto(`/en/projects/${id}`);
-  await deleteIt(page, name, ["1 project task"]);
+  await deleteIt(page, name, ["1 project task", "2 phases"]);
   await expect(page).toHaveURL(/\/en\/projects$/);
   expect((await page.request.get(`/api/projects/${id}`)).status()).toBe(404);
   console.assertClean();
+  await context.close();
 });
 
 test("a change and a knowledge article are deleted from their pages", async ({ page }, info) => {

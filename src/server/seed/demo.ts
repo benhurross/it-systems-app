@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { spreadPhases } from "@/lib/projects";
 import { eq, sql } from "drizzle-orm";
 import { addDays, isoDate } from "@/lib/dates";
 import {
@@ -59,7 +60,7 @@ const TABLES = [
   "monitor_checks",
   "vulnerabilities",
   "risks",
-  "project_tasks",
+  "project_phases",
   "projects",
   "budgets",
   "purchases",
@@ -823,14 +824,31 @@ export async function seedDemo(now = new Date(), options: { people?: Person[] } 
         createdAt: at(day(Math.min(p.start, 0) - 5), 9),
       })
       .returning();
-    await db.insert(s.projectTasks).values(
-      p.tasks.map(([title, status], j) => ({
-        projectId: project.id,
-        title,
-        status,
-        assigneeId: [helpdesk, sysadmin, engineer][(i + j) % 3],
-        dueDate: day(p.start + Math.round(((p.due - p.start) * (j + 1)) / p.tasks.length)),
-      })),
+    // The starting phases sharing out its days, and its tasks as Team Management tasks in them, in order.
+    const phaseNames = ["Planning", "Procurement", "Implementation", "Testing", "Handover"];
+    const phases = await db
+      .insert(s.projectPhases)
+      .values(spreadPhases(project.startDate, project.dueDate, phaseNames.length).map((days, position) => ({ projectId: project.id, name: phaseNames[position], position, ...days })))
+      .returning();
+    const [giver] = await db.select({ id: s.users.id, name: s.users.name }).from(s.users).where(eq(s.users.id, admin));
+    await db.insert(s.teamTasks).values(
+      p.tasks.map(([title, status], j) => {
+        const phase = phases[Math.min(phases.length - 1, Math.floor((j * phases.length) / p.tasks.length))];
+        return {
+          projectId: project.id,
+          phaseId: phase.id,
+          title,
+          status: status === "done" ? ("confirmed" as const) : status,
+          progress: status === "done" ? 100 : status === "in_progress" ? 50 : 0,
+          assigneeId: [helpdesk, sysadmin, engineer][(i + j) % 3],
+          createdById: giver.id,
+          createdByName: giver.name,
+          startDate: phase.startDate,
+          dueDate: phase.endDate,
+          confirmedAt: status === "done" ? at(phase.endDate ?? today, 15) : null,
+          confirmedByName: status === "done" ? giver.name : null,
+        };
+      }),
     );
   }
 

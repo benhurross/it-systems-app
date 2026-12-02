@@ -2,28 +2,36 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { DateField, FormDialog, SelectField, TextareaField, TextField } from "@/components/form";
+import { Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useApi, useApiMutation } from "@/hooks/use-api";
 import { useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
-import type { Project, ProjectDetail, Staff } from "@/lib/api-types";
-import { PROJECT_STATUSES, TASK_STATUSES } from "@/lib/domain";
-import { projectInput, taskInput } from "@/lib/schemas";
-
-type Task = ProjectDetail["tasks"][number];
+import type { Project, ProjectPhase, Staff } from "@/lib/api-types";
+import { PROJECT_STATUSES } from "@/lib/domain";
+import { STARTING_PHASES } from "@/lib/projects";
+import { phaseInput, projectInput } from "@/lib/schemas";
 
 function useStaffOptions() {
   const { data: staff = [] } = useApi<Staff[]>("/staff");
   return staff.map((s) => ({ value: s.id, label: s.name }));
 }
 
-/** Starts a project, or edits `project`. */
+/**
+ * Starts a project, or edits `project`. A new one starts with the usual phases, in the writer's
+ * language, which can be renamed, removed or added to; their days are the project's, shared out.
+ */
 export function ProjectDialog({ project, onClose }: { project?: Project; onClose: () => void }) {
   const t = useTranslations();
   const router = useRouter();
   const staff = useStaffOptions();
+  const ids = useId();
+  const [phases, setPhases] = useState<string[]>(() => STARTING_PHASES.map((key) => t(`projects.startingPhases.${key}`)));
   const form = useForm<z.input<typeof projectInput>, unknown, z.output<typeof projectInput>>({
     resolver: zodResolver(projectInput),
     defaultValues: project ?? { name: "", status: "planned", ownerId: null },
@@ -32,7 +40,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
     (values: z.output<typeof projectInput>) =>
       project
         ? api<{ id: number }>(`/projects/${project.id}`, { method: "PATCH", body: values })
-        : api<{ id: number }>("/projects", { body: values }),
+        : api<{ id: number }>("/projects", { body: { ...values, phases: phases.map((p) => p.trim()).filter(Boolean) } }),
     {
       form,
       success: t("projects.saved"),
@@ -65,52 +73,56 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
         <DateField name="startDate" label={t("projects.start")} optional />
         <DateField name="dueDate" label={t("projects.due")} optional />
       </div>
+      {!project && (
+        <fieldset className="space-y-2" data-starting-phases>
+          <legend className="text-sm font-medium">{t("projects.phases")}</legend>
+          <p className="text-xs text-muted-foreground">{t("projects.phasesHint")}</p>
+          <ol className="space-y-2">
+            {phases.map((name, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <span className="w-5 shrink-0 text-end text-sm tabular-nums text-muted-foreground">{i + 1}.</span>
+                <Input
+                  id={`${ids}-${i}`}
+                  aria-label={t("projects.phaseName", { number: i + 1 })}
+                  value={name}
+                  maxLength={80}
+                  onChange={(e) => setPhases((list) => list.map((p, j) => (j === i ? e.target.value : p)))}
+                />
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={t("projects.removePhase", { name: name || i + 1 })} onClick={() => setPhases((list) => list.filter((_, j) => j !== i))}>
+                  <X />
+                </Button>
+              </li>
+            ))}
+          </ol>
+          <Button type="button" variant="outline" size="sm" onClick={() => setPhases((list) => [...list, ""])} disabled={phases.length >= 20}>
+            <Plus />
+            {t("projects.addPhase")}
+          </Button>
+        </fieldset>
+      )}
     </FormDialog>
   );
 }
 
-/** The fields a task is saved with; the board sends them back with a new status. */
-export const toTaskInput = (task: Task): z.input<typeof taskInput> => ({
-  title: task.title,
-  assigneeId: task.assigneeId,
-  status: task.status,
-  dueDate: task.dueDate,
-});
 
-/** Adds a task to the project's To do column, or edits `task`. */
-export function TaskDialog({ projectId, task, onClose }: { projectId: number; task?: Task; onClose: () => void }) {
+/** Adds a phase at the end of the project's, or changes `phase`: its name and days. */
+export function PhaseDialog({ projectId, phase, onClose }: { projectId: number; phase?: ProjectPhase; onClose: () => void }) {
   const t = useTranslations();
-  const staff = useStaffOptions();
-  const form = useForm<z.input<typeof taskInput>, unknown, z.output<typeof taskInput>>({
-    resolver: zodResolver(taskInput),
-    defaultValues: task ? toTaskInput(task) : { title: "", status: "todo", assigneeId: null },
+  const form = useForm<z.input<typeof phaseInput>, unknown, z.output<typeof phaseInput>>({
+    resolver: zodResolver(phaseInput),
+    defaultValues: phase ? { name: phase.name, startDate: phase.startDate, endDate: phase.endDate } : { name: "" },
   });
   const save = useApiMutation(
-    (values: z.output<typeof taskInput>) =>
-      task
-        ? api(`/tasks/${task.id}`, { method: "PATCH", body: values })
-        : api(`/projects/${projectId}/tasks`, { body: values }),
-    { form, success: t("projects.taskSaved"), onSuccess: onClose },
+    (values: z.output<typeof phaseInput>) =>
+      phase ? api(`/phases/${phase.id}`, { method: "PATCH", body: values }) : api(`/projects/${projectId}/phases`, { body: values }),
+    { form, success: t("projects.phaseSaved"), onSuccess: onClose },
   );
-
   return (
-    <FormDialog
-      open
-      onOpenChange={onClose}
-      title={task ? task.title : t("projects.addTask")}
-      form={form}
-      onSubmit={(values) => save.mutate(values)}
-      pending={save.isPending}
-    >
-      <TextField name="title" label={t("projects.task")} />
-      <SelectField name="assigneeId" label={t("projects.assignee")} options={staff} optional />
+    <FormDialog open onOpenChange={onClose} title={phase ? t("projects.editPhase") : t("projects.addPhase")} form={form} onSubmit={(v) => save.mutate(v)} pending={save.isPending}>
+      <TextField name="name" label={t("projects.phase")} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField
-          name="status"
-          label={t("projects.status")}
-          options={TASK_STATUSES.map((s) => ({ value: s, label: t(`enums.taskStatus.${s}`) }))}
-        />
-        <DateField name="dueDate" label={t("projects.due")} optional />
+        <DateField name="startDate" label={t("projects.start")} optional />
+        <DateField name="endDate" label={t("projects.phaseEnd")} optional />
       </div>
     </FormDialog>
   );

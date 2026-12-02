@@ -71,6 +71,7 @@ export type KpiRegister = Result<typeof kpis.kpiRegister>;
 export type KpiRow = KpiRegister["rows"][number];
 export type Project = Item<typeof projects.listProjects>;
 export type ProjectDetail = Result<typeof projects.getProject>;
+export type ProjectPhase = ProjectDetail["phases"][number];
 export type Risk = Item<typeof risk.listRisks>;
 export type Vulnerability = Item<typeof risk.listVulnerabilities>;
 export type NetworkStatus = Result<typeof monitoring.networkStatus>;

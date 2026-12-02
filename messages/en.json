@@ -69,7 +69,8 @@
         "assets": "{count, plural, one {# asset} other {# assets}}",
         "placedAssets": "{count, plural, one {# asset placed on it} other {# assets placed on it}}",
         "kpiYears": "{count, plural, one {# year of targets} other {# years of targets}}",
-        "kpiFigures": "{count, plural, one {# figure} other {# figures}}"
+        "kpiFigures": "{count, plural, one {# figure} other {# figures}}",
+        "phases": "{count, plural, one {# phase} other {# phases}}"
       }
     },
     "chosen": "{count, plural, one {# chosen} other {# chosen}}",
@@ -539,7 +540,10 @@
     "kpiCode": "Another KPI has this ID.",
     "mobile": "Enter a mobile number: digits, optionally starting with +, 7 to 15 digits.",
     "requesterName": "Give the executive's title or the person's name.",
-    "assigneeRequired": "Choose at least one member."
+    "assigneeRequired": "Choose at least one member.",
+    "phaseNeedsProject": "Choose the project this phase belongs to.",
+    "phaseNotInProject": "That phase is not in this project.",
+    "outsidePhase": "The task's dates must fall within its phase's dates."
   },
   "settings": {
     "title": "Settings",
@@ -1456,7 +1460,7 @@
   },
   "projects": {
     "title": "Projects",
-    "intro": "IT projects with their owners, deadlines and task boards.",
+    "intro": "IT projects in phases, with their tasks on a timeline. The tasks are Team Management tasks.",
     "new": "New project",
     "edit": "Edit project",
     "name": "Project",
@@ -1470,18 +1474,46 @@
     "saved": "Project saved.",
     "back": "All projects",
     "overdue": "Overdue",
-    "board": "Task board",
     "addTask": "Add task",
-    "task": "Task",
     "assignee": "Assigned to",
     "unassigned": "Unassigned",
-    "moveTo": "Move {title} to {status}",
-    "deleteTask": "Delete {title}",
-    "taskSaved": "Task saved.",
-    "taskDeleted": "Task deleted.",
-    "empty": "No tasks",
     "noProjects": "No projects yet.",
-    "deleteDetail": "Its tasks go with it."
+    "deleteDetail": "Its phases and tasks go with it.",
+    "phases": "Phases",
+    "phasesHint": "The project's days are shared out among them, in this order. Change them later on the project's page.",
+    "phase": "Phase",
+    "phaseName": "Phase {number}",
+    "removePhase": "Remove {name}",
+    "addPhase": "Add phase",
+    "editPhase": "Edit phase",
+    "phaseEnd": "End date",
+    "phaseSaved": "Phase saved.",
+    "phaseDeleted": "Phase removed: its tasks stay in the project.",
+    "startingPhases": {
+      "planning": "Planning",
+      "procurement": "Procurement",
+      "implementation": "Implementation",
+      "testing": "Testing",
+      "handover": "Handover"
+    },
+    "timeline": "Timeline",
+    "today": "Today",
+    "noPhase": "Not in a phase",
+    "noPhases": "No phases yet. Add one to start planning.",
+    "noDates": "No dates yet",
+    "addTaskTo": "Add a task to {phase}",
+    "phaseProgress": "{done} of {total} tasks confirmed",
+    "finished": "Finished",
+    "movePhaseUp": "Move {name} earlier",
+    "movePhaseDown": "Move {name} later",
+    "phaseActions": "Actions for {name}",
+    "deletePhase": "Remove phase",
+    "deletePhaseConfirm": "Remove the phase {name}?",
+    "deletePhaseDetail": "Its tasks stay in the project, in no phase.",
+    "taskCount": "{count, plural, one {# task} other {# tasks}}",
+    "confidentialHidden": "Confidential tasks are seen only by the member they are for and the Admins.",
+    "allDone": "Every phase is finished.",
+    "markCompleted": "Mark the project completed"
   },
   "finance": {
     "title": "Finance",
@@ -2962,7 +2994,10 @@
     "sharedWith": "Also given to",
     "sharedHint": "Each has a copy of their own, moved and reviewed separately.",
     "sharedCount": "{count, plural, one {Shared with one other} other {Shared with # others}}",
-    "assigneesPlaceholder": "Choose members"
+    "assigneesPlaceholder": "Choose members",
+    "phase": "Phase",
+    "phaseNote": "Its dates must fall within the phase's.",
+    "startDate": "Start"
   },
   "sessions": {
     "title": "Where you are signed in",
