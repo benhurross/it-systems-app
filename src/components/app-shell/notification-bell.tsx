@@ -58,20 +58,23 @@ export function NotificationBell() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={t("notifications.bell", { count: unread })} data-notification-bell>
-          <Bell />
-          {unread > 0 && (
-            <span
-              aria-hidden
-              data-unread
-              className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[0.6rem] leading-none font-semibold text-white"
-            >
-              {unread > 99 ? "99+" : unread}
-            </span>
-          )}
-        </Button>
-      </PopoverTrigger>
+      {/* The count sits over the button's corner, outside it, so the button keeps its size. */}
+      <span className="relative inline-flex">
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label={t("notifications.bell", { count: unread })} data-notification-bell>
+            <Bell />
+          </Button>
+        </PopoverTrigger>
+        {unread > 0 && (
+          <span
+            aria-hidden
+            data-unread
+            className="pointer-events-none absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[0.6rem] leading-none font-semibold text-white"
+          >
+            {unread > 99 ? "99+" : unread}
+          </span>
+        )}
+      </span>
       <PopoverContent
         align="end"
         aria-label={t("notifications.title")}
