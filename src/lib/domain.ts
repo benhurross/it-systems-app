@@ -29,6 +29,19 @@ export const CHANGE_RESULTS = ["successful", "rolled_back", "failed"] as const;
 export const CHANGE_RISKS = ["low", "medium", "high"] as const;
 
 export const PROJECT_STATUSES = ["planned", "active", "on_hold", "completed"] as const;
+/** What a project is for: an evaluation is scored area by area; the others deliver things. */
+export const PROJECT_TYPES = ["evaluation", "implementation", "upgrade", "maintenance"] as const;
+export const PROJECT_PRIORITIES = ["low", "medium", "high", "critical"] as const;
+/** How the owner judges it is going: on track, at risk, off track. */
+export const PROJECT_HEALTH = ["on_track", "at_risk", "off_track"] as const;
+/** An evaluation's outcome. */
+export const RECOMMENDATIONS = ["adopt", "adopt_with_conditions", "do_not_adopt"] as const;
+/** A project's lists: what is evaluated, what is delivered, what may go wrong, and where to read more. */
+export const PROJECT_ITEM_KINDS = ["criterion", "deliverable", "risk", "link"] as const;
+export const PROJECT_RISK_LEVELS = ["low", "medium", "high"] as const;
+/** Who a project matters to, beyond its owner and those given its tasks. */
+export const STAKEHOLDER_ROLES = ["sponsor", "requester", "informed"] as const;
+export const PROJECT_UPDATE_KINDS = ["update", "decision"] as const;
 export const TASK_STATUSES = ["todo", "in_progress", "done"] as const;
 
 export const RISK_STATUSES = ["open", "mitigating", "accepted", "closed"] as const;
@@ -107,7 +120,7 @@ export const TEAM_EMAIL_KINDS = ["team_assigned", "team_done", "team_due", "team
 export const EMAIL_STATUSES = ["pending", "sending", "sent", "held", "failed"] as const;
 export const SMTP_SECURITY = ["starttls", "tls", "none"] as const;
 
-export const ATTACHMENT_ENTITIES = ["asset", "purchase", "contract", "workstation_check"] as const;
+export const ATTACHMENT_ENTITIES = ["asset", "purchase", "contract", "workstation_check", "project"] as const;
 export const ATTACHMENT_KINDS = [
   "invoice",
   "warranty",
@@ -125,6 +138,7 @@ export const ATTACHMENT_KINDS_FOR = {
   purchase: ["quotation", "purchase_order", "invoice", "delivery_note", "other"],
   contract: ["contract", "renewal_quote", "invoice", "other"],
   workstation_check: ["photo", "other"],
+  project: ["quotation", "contract", "invoice", "other"],
 } as const satisfies Record<(typeof ATTACHMENT_ENTITIES)[number], readonly (typeof ATTACHMENT_KINDS)[number][]>;
 
 /** A workstation check's outcome: every item OK (or not applying), or something to fix. */
@@ -165,6 +179,14 @@ export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 export type KbStatus = (typeof KB_STATUSES)[number];
 export type ChangeStatus = (typeof CHANGE_STATUSES)[number];
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+export type ProjectType = (typeof PROJECT_TYPES)[number];
+export type ProjectPriority = (typeof PROJECT_PRIORITIES)[number];
+export type ProjectHealth = (typeof PROJECT_HEALTH)[number];
+export type Recommendation = (typeof RECOMMENDATIONS)[number];
+export type ProjectItemKind = (typeof PROJECT_ITEM_KINDS)[number];
+export type ProjectRiskLevel = (typeof PROJECT_RISK_LEVELS)[number];
+export type StakeholderRole = (typeof STAKEHOLDER_ROLES)[number];
+export type ProjectUpdateKind = (typeof PROJECT_UPDATE_KINDS)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type RiskStatus = (typeof RISK_STATUSES)[number];
 export type VulnStatus = (typeof VULN_STATUSES)[number];

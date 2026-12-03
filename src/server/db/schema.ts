@@ -36,13 +36,20 @@ import type {
   WorkstationResult,
   MonitorMethod,
   Priority,
+  ProjectHealth,
+  ProjectItemKind,
+  ProjectPriority,
+  ProjectRiskLevel,
   ProjectStatus,
+  ProjectType,
+  ProjectUpdateKind,
+  Recommendation,
+  StakeholderRole,
   PurchaseStatus,
   RelationType,
   RiskStatus,
   Severity,
   SupportStatus,
-  TaskStatus,
   TicketStatus,
   TicketType,
   VulnStatus,
@@ -485,14 +492,92 @@ export const budgets = pgTable(
 export const projects = pgTable("projects", {
   id: id(),
   name: text().notNull(),
+  /** Its purpose: why it is done. */
   description: text(),
   ownerId: text().references(() => users.id, { onDelete: "set null" }),
   status: text().$type<ProjectStatus>().notNull().default("planned"),
+  type: text().$type<ProjectType>().notNull().default("implementation"),
+  priority: text().$type<ProjectPriority>().notNull().default("medium"),
+  health: text().$type<ProjectHealth>().notNull().default("on_track"),
   startDate: day(),
   dueDate: day(),
+  /** What it covers, and what it leaves out: a line each. */
+  inScope: jsonb().$type<string[]>().notNull().default([]),
+  outOfScope: jsonb().$type<string[]>().notNull().default([]),
+  budgetPlanned: money(),
+  budgetSpent: money(),
+  /** An evaluation's outcome, why, and who decided when. */
+  recommendation: text().$type<Recommendation>(),
+  recommendationNote: text(),
+  decidedByName: text(),
+  decidedAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/**
+ * A project's lists, each in its own order: the areas an evaluation scores (weighted 1-5, scored
+ * 1-5), what is to be delivered (ticked when it is), what may go wrong (a level, and closed when no
+ * longer a worry), and links to read more.
+ */
+export const projectItems = pgTable(
+  "project_items",
+  {
+    id: id(),
+    projectId: integer()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    kind: text().$type<ProjectItemKind>().notNull(),
+    position: smallint().notNull().default(0),
+    /** The area, the deliverable, the risk, or the link's label. */
+    title: text().notNull(),
+    /** What to review; what it is; how it is handled. */
+    detail: text(),
+    weight: smallint(),
+    score: smallint(),
+    notes: text(),
+    url: text(),
+    level: text().$type<ProjectRiskLevel>(),
+    done: boolean().notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.projectId, t.kind)],
+);
+
+/** People a project matters to: its sponsor, who asked for it, and who is kept informed. */
+export const projectPeople = pgTable(
+  "project_people",
+  {
+    id: id(),
+    projectId: integer()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    employeeId: integer()
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    role: text().$type<StakeholderRole>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.projectId), unique().on(t.projectId, t.employeeId, t.role)],
+);
+
+/** What happened on a project, in a line or two: an update anyone on it may post, a decision its owner or an Admin records. */
+export const projectUpdates = pgTable(
+  "project_updates",
+  {
+    id: id(),
+    projectId: integer()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    kind: text().$type<ProjectUpdateKind>().notNull().default("update"),
+    body: text().notNull(),
+    userId: text().references(() => users.id, { onDelete: "set null" }),
+    userName: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.projectId, t.createdAt)],
+);
 
 /**
  * A project's phases, in order (Planning, Procurement, …), each with the days it runs. Its tasks are

@@ -28,6 +28,9 @@ test("a project in phases: its tasks are Team tasks on a timeline, done by the m
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/en\/projects\/\d+$/);
   await expect(page.getByRole("heading", { name })).toBeVisible();
+  // The tasks open as a board; the phases are on the timeline.
+  await expect(page.locator("[data-project-board]")).toBeVisible();
+  await page.getByRole("radio", { name: "Timeline" }).click();
   const timeline = page.locator("[data-timeline]");
   for (const phase of ["Planning", "Implementation", "Testing", "Go-live", "Training"]) await expect(timeline.getByRole("region", { name: phase })).toBeVisible();
   await expect(timeline.getByRole("region", { name: "Procurement" })).toHaveCount(0);
@@ -69,12 +72,16 @@ test("a project in phases: its tasks are Team tasks on a timeline, done by the m
 
   // The Admin confirms it from the project: the phase is finished.
   await page.reload();
+  await page.getByRole("radio", { name: "Timeline" }).click();
   await planning.getByRole("button", { name: "Site survey", exact: true }).click();
   const adminSheet = page.locator("[data-task-sheet]");
   await adminSheet.getByRole("button", { name: "Confirm" }).click();
   await expect(adminSheet).toContainText("confirmed it was done");
   await page.keyboard.press("Escape");
   await page.reload();
+  // On the board it is done and confirmed; on the timeline its phase is finished.
+  await expect(page.locator("[data-project-board] [data-column='done']")).toContainText("Site survey");
+  await page.getByRole("radio", { name: "Timeline" }).click();
   await expect(planning).toContainText("1 of 1 tasks confirmed");
   await expect(planning).toContainText("Finished");
   console.assertClean();
@@ -94,4 +101,69 @@ test("a project is seen only by the Admins and those on it; only an Admin change
   await expect(other.getByRole("button", { name: "New project" })).toHaveCount(0);
   await expect(other.getByRole("row").filter({ hasText: name })).toHaveCount(0);
   await itAdmin.close();
+});
+
+test("an evaluation: its owner writes the scope, scores the areas and records the recommendation; those on it post updates", async ({ page, browser }, info) => {
+  const console = watchConsole(page);
+  const name = unique(info, "Remote support tool evaluation");
+  // Omar (IT staff) owns it; the Admin starts it.
+  const [omar] = ((await (await page.request.get("/api/team/assignees")).json()) as { id: string; name: string }[]).filter((p) => p.name === "Omar Haddad");
+  const made = await page.request.post("/api/projects", { data: { name, status: "active", type: "evaluation", ownerId: omar.id, phases: ["Planning"] } });
+  expect(made.ok(), await made.text()).toBe(true);
+  const { id } = (await made.json()) as { id: number };
+
+  const owner = await browser.newContext({ storageState: session("it") });
+  const mine = await owner.newPage();
+  const ownerConsole = watchConsole(mine);
+  await mine.goto(`/en/projects/${id}`);
+  await expect(mine.getByRole("heading", { name })).toBeVisible();
+  // The owner changes it, but neither deletes it nor gives its tasks.
+  await expect(mine.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
+  await expect(mine.getByRole("button", { name: "Add task" })).toHaveCount(0);
+  await mine.getByRole("button", { name: "Edit" }).click();
+  const dialog = mine.getByRole("dialog");
+  await dialog.getByLabel("Purpose").fill("Choose a remote support tool for the service desk.");
+  await dialog.getByLabel("In scope").fill("Unattended access\nSession recording");
+  await dialog.getByLabel("Out of scope").fill("Mobile devices");
+  await choose(mine, "Health", "At risk");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  const scope = mine.locator("[data-section='scope']");
+  await expect(scope).toContainText("Unattended access");
+  await expect(scope).toContainText("Session recording");
+  await expect(scope).toContainText("Mobile devices");
+  await expect(mine.getByText("At risk", { exact: true })).toBeVisible();
+
+  // Two areas, weighted and scored: (3x4 + 1x2) / 4 = 3.5 of 5, 70%.
+  const evaluation = mine.locator("[data-section='evaluation']");
+  for (const [area, weight, score] of [["Security", "×3 (important)", "4 – Good"], ["Price", "×1 (minor)", "2 – Weak"]] as const) {
+    await evaluation.getByRole("button", { name: "Add area" }).click();
+    const item = mine.getByRole("dialog", { name: "Add area" });
+    await item.getByLabel("Area").fill(area);
+    await item.getByLabel("What to review").fill(`How it does on ${area.toLowerCase()}`);
+    await choose(mine, "Weight", weight);
+    await choose(mine, "Score", score);
+    await item.getByRole("button", { name: "Save" }).click();
+    await expect(item).toBeHidden();
+  }
+  await expect(evaluation.locator("[data-score]")).toHaveText("Score 3.5 of 5 (70%)");
+  await evaluation.getByRole("button", { name: "Record the recommendation" }).click();
+  const decide = mine.getByRole("dialog", { name: "Recommendation" });
+  await choose(mine, "Recommendation", "Adopt with conditions");
+  await decide.getByLabel("Why (and any conditions)").fill("If the licence price holds");
+  await decide.getByRole("button", { name: "Save" }).click();
+  await expect(evaluation.locator("[data-recommendation]")).toContainText("Adopt with conditions");
+  await expect(mine.locator("[data-update='decision']").first()).toContainText("Recommendation: adopt with conditions. If the licence price holds");
+
+  // An update from the owner, shown with the newest first.
+  await mine.getByLabel("New update").fill("Vendor demo booked for Sunday");
+  await mine.getByRole("button", { name: "Post" }).click();
+  await expect(mine.locator("[data-update]").first()).toContainText("Vendor demo booked for Sunday");
+  ownerConsole.assertClean();
+  await owner.close();
+
+  // The list shows its type and score.
+  await page.goto("/en/projects");
+  await expect(page.getByRole("row").filter({ hasText: name })).toContainText("Evaluation · 70%");
+  console.assertClean();
 });

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { spreadPhases, withinPhase } from "@/lib/projects";
+import { evaluationScore, spreadPhases, withinPhase } from "@/lib/projects";
+import { projectCreate, projectInput, projectItemInput } from "@/lib/schemas";
 import { createTestDb } from "./helpers/db";
 
 vi.mock("@/server/db", async () => ({ db: await createTestDb() }));
@@ -22,7 +23,8 @@ beforeAll(async () => {
 }, 120_000);
 
 const PHASES = ["Planning", "Procurement", "Implementation", "Testing", "Handover"];
-const project = (name: string) => ({ name, description: null, ownerId: null, status: "active" as const, startDate: "2026-12-01", dueDate: "2027-01-19", phases: PHASES });
+const project = (name: string, more: Record<string, unknown> = {}) =>
+  projectCreate.parse({ name, description: null, ownerId: null, status: "active", startDate: "2026-12-01", dueDate: "2027-01-19", phases: PHASES, ...more });
 const task = (more: Record<string, unknown>) => ({
   title: "A task",
   description: null,
@@ -127,5 +129,88 @@ describe("projects", () => {
     expect((await projects.getProject(p.id, admin)).tasks).toHaveLength(2);
     // An IT Admin not on it does not see it.
     await expect(projects.getProject(p.id, itAdmin)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("the project page", () => {
+  it("is changed by an Admin or the project's owner; members on it post updates, not decisions", async () => {
+    const p = await projects.createProject(project("Endpoint tool evaluation", { type: "evaluation", ownerId: omar.id }), admin);
+    const [planning] = (await projects.getProject(p.id, admin)).phases;
+    await team.createTask({ ...task({ projectId: p.id, phaseId: planning.id, assigneeIds: [faisal.id] }) }, admin);
+
+    // Omar owns it: he changes what it is, its scope and health, but not who owns it, nor deletes it.
+    const edit = projectInput.parse({ name: "Endpoint tool evaluation", status: "active", type: "evaluation", ownerId: omar.id, health: "at_risk", inScope: ["Patch management", "", "Inventory"], outOfScope: ["Mobile devices"] });
+    const changed = await projects.updateProject(p.id, edit, omar);
+    expect(changed).toMatchObject({ health: "at_risk", inScope: ["Patch management", "Inventory"], outOfScope: ["Mobile devices"] });
+    // The form sends a line each, or nothing when left empty.
+    expect(projectInput.parse({ name: "X", status: "planned", inScope: "One\n\nTwo", outOfScope: null })).toMatchObject({ inScope: ["One", "Two"], outOfScope: [] });
+    await expect(projects.updateProject(p.id, { ...edit, ownerId: faisal.id }, omar)).rejects.toMatchObject({ status: 403 });
+    await expect(projects.deleteProject(p.id, omar)).rejects.toMatchObject({ status: 403 });
+    expect((await projects.getProject(p.id, omar))).toMatchObject({ mayEdit: true, mayPlan: false });
+
+    // Faisal is on it (a task): he sees it, posts an update, but changes nothing and decides nothing.
+    expect((await projects.getProject(p.id, faisal))).toMatchObject({ mayEdit: false, mayPlan: false });
+    await expect(projects.updateProject(p.id, edit, faisal)).rejects.toMatchObject({ status: 403 });
+    await expect(projects.addItem(p.id, projectItemInput.parse({ kind: "risk", title: "Licence cost" }), faisal)).rejects.toMatchObject({ status: 403 });
+    const update = await projects.addUpdate(p.id, { kind: "update", body: "Trial licence received" }, faisal);
+    await expect(projects.addUpdate(p.id, { kind: "decision", body: "We buy it" }, faisal)).rejects.toMatchObject({ status: 403 });
+    // His own update he takes back; the owner may take back anyone's.
+    await projects.deleteUpdate(update.id, faisal);
+    const another = await projects.addUpdate(p.id, { kind: "update", body: "Demo booked" }, faisal);
+    await projects.deleteUpdate(another.id, omar);
+    // Not on it: nothing.
+    await expect(projects.addUpdate(p.id, { kind: "update", body: "Hi" }, itAdmin)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("scores an evaluation by its weighted areas and records the recommendation", async () => {
+    const p = await projects.createProject(project("Backup tool evaluation", { type: "evaluation" }), admin);
+    const add = (title: string, weight: number, score: number | null) => projects.addItem(p.id, projectItemInput.parse({ kind: "criterion", title, detail: `Review ${title}`, weight, score }), admin);
+    const patching = await add("Patch management", 3, 4);
+    await add("Inventory", 1, 2);
+    await add("Reporting", 2, null);
+    // (3x4 + 1x2) / (3+1) = 3.5 of 5; 14 of 20 = 70%. Unscored areas do not count.
+    expect((await projects.getProject(p.id, admin)).evaluation).toEqual({ outOf5: 3.5, percent: 70, scored: 2, areas: 3 });
+    expect(evaluationScore([])).toBeNull();
+    await projects.updateItem(patching.id, projectItemInput.parse({ kind: "criterion", title: "Patch management", weight: 3, score: 5 }), admin);
+    expect((await projects.getProject(p.id, admin)).evaluation).toMatchObject({ outOf5: 4.3, percent: 85 });
+    // Reordered: the second area first.
+    const [first, second] = (await projects.getProject(p.id, admin)).criteria;
+    await projects.moveItem(second.id, "up", admin);
+    expect((await projects.getProject(p.id, admin)).criteria.map((c) => c.id).slice(0, 2)).toEqual([second.id, first.id]);
+
+    await projects.setRecommendation(p.id, { recommendation: "adopt_with_conditions", note: "If the price holds" }, admin);
+    const decided = await projects.getProject(p.id, admin);
+    expect(decided).toMatchObject({ recommendation: "adopt_with_conditions", recommendationNote: "If the price holds", decidedByName: "Sara Al-Harbi" });
+    expect(decided.updates[0]).toMatchObject({ kind: "decision", body: "Recommendation: adopt with conditions. If the price holds" });
+    // Listed with its score.
+    expect((await projects.listProjects(admin)).find((x) => x.id === p.id)!.evaluation).toMatchObject({ percent: 85 });
+  });
+
+  it("keeps lists of deliverables, risks, links and people", async () => {
+    const p = await projects.createProject(project("Printer rollout"), admin);
+    await projects.addItem(p.id, projectItemInput.parse({ kind: "deliverable", title: "New printers installed", done: true }), admin);
+    await projects.addItem(p.id, projectItemInput.parse({ kind: "risk", title: "Late delivery", detail: "Order early", level: "high" }), admin);
+    await projects.addItem(p.id, projectItemInput.parse({ kind: "link", title: "Vendor site", url: "https://example.com/" }), admin);
+    // A link must be a web address, and only http or https.
+    expect(projectItemInput.safeParse({ kind: "link", title: "No address" }).success).toBe(false);
+    expect(projectItemInput.safeParse({ kind: "link", title: "Script", url: "javascript:alert(1)" }).success).toBe(false);
+    const [someone] = await db.select().from(s.employees).limit(1);
+    await projects.addPerson(p.id, { employeeId: someone.id, role: "sponsor" }, admin);
+    await projects.addPerson(p.id, { employeeId: someone.id, role: "sponsor" }, admin);
+    const detail = await projects.getProject(p.id, admin);
+    expect(detail.deliverables).toEqual([expect.objectContaining({ title: "New printers installed", done: true })]);
+    expect(detail.risks).toEqual([expect.objectContaining({ title: "Late delivery", level: "high" })]);
+    expect(detail.links).toEqual([expect.objectContaining({ url: "https://example.com/" })]);
+    expect(detail.people).toEqual([expect.objectContaining({ employeeId: someone.id, role: "sponsor", name: someone.name })]);
+    await projects.removePerson(detail.people[0].id, admin);
+    expect((await projects.getProject(p.id, admin)).people).toEqual([]);
+  });
+
+  it("keeps a project's documents to those who see it, and lets only its editors add them", async () => {
+    const { checkAttachmentAccess } = await import("@/server/services/attachments");
+    const p = await projects.createProject(project("Docs project", { ownerId: omar.id }), admin);
+    await expect(checkAttachmentAccess("project", p.id, omar, "edit")).resolves.toBeUndefined();
+    await expect(checkAttachmentAccess("project", p.id, faisal, "view")).rejects.toMatchObject({ status: 404 });
+    await expect(checkAttachmentAccess("asset", 1, faisal, "edit")).resolves.toBeUndefined();
   });
 });

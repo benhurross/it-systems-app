@@ -36,3 +36,15 @@ export function withinPhase(task: { startDate: string | null; dueDate: string | 
   const days = [task.startDate, task.dueDate].filter((d): d is string => !!d);
   return days.every((d) => (!phase.startDate || d >= phase.startDate) && (!phase.endDate || d <= phase.endDate));
 }
+
+/**
+ * An evaluation's result: each scored area's score weighted, out of what full marks would be, as a
+ * score out of 5 and a percentage; null until an area is scored.
+ */
+export function evaluationScore(criteria: { weight: number | null; score: number | null }[]) {
+  const scored = criteria.filter((c) => c.score !== null);
+  const weight = scored.reduce((n, c) => n + (c.weight ?? 1), 0);
+  if (!weight) return null;
+  const total = scored.reduce((n, c) => n + (c.weight ?? 1) * c.score!, 0);
+  return { outOf5: Math.round((total / weight) * 10) / 10, percent: Math.round((total / (weight * 5)) * 100), scored: scored.length, areas: criteria.length };
+}

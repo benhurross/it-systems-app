@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { DateField, FormDialog, SelectField, TextareaField, TextField } from "@/components/form";
+import { DateField, FormDialog, NumberField, SelectField, TextareaField, TextField } from "@/components/form";
+import { useCurrentUser } from "@/components/app-shell/current-user";
+import { can } from "@/lib/permissions";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +15,7 @@ import { useApi, useApiMutation } from "@/hooks/use-api";
 import { useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { Project, ProjectPhase, Staff } from "@/lib/api-types";
-import { PROJECT_STATUSES } from "@/lib/domain";
+import { PROJECT_HEALTH, PROJECT_PRIORITIES, PROJECT_STATUSES, PROJECT_TYPES } from "@/lib/domain";
 import { STARTING_PHASES } from "@/lib/projects";
 import { phaseInput, projectInput } from "@/lib/schemas";
 
@@ -34,8 +36,27 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
   const [phases, setPhases] = useState<string[]>(() => STARTING_PHASES.map((key) => t(`projects.startingPhases.${key}`)));
   const form = useForm<z.input<typeof projectInput>, unknown, z.output<typeof projectInput>>({
     resolver: zodResolver(projectInput),
-    defaultValues: project ?? { name: "", status: "planned", ownerId: null },
+    defaultValues: project
+      ? {
+          name: project.name,
+          description: project.description,
+          ownerId: project.ownerId,
+          status: project.status,
+          type: project.type,
+          priority: project.priority,
+          health: project.health,
+          startDate: project.startDate,
+          dueDate: project.dueDate,
+          // One line each in the form.
+          inScope: project.inScope.join("\n") as unknown as string[],
+          outOfScope: project.outOfScope.join("\n") as unknown as string[],
+          budgetPlanned: project.budgetPlanned,
+          budgetSpent: project.budgetSpent,
+        }
+      : { name: "", status: "planned", type: "implementation", priority: "medium", health: "on_track", ownerId: null },
   });
+  // Only an Admin gives a project another owner.
+  const admin = can(useCurrentUser().role, "manager");
   const save = useApiMutation(
     (values: z.output<typeof projectInput>) =>
       project
@@ -62,16 +83,20 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
       wide
     >
       <TextField name="name" label={t("projects.name")} />
-      <TextareaField name="description" label={t("projects.description")} rows={3} optional />
+      <TextareaField name="description" label={t("projects.purpose")} description={t("projects.purposeHint")} rows={3} optional />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField name="ownerId" label={t("projects.owner")} options={staff} optional />
-        <SelectField
-          name="status"
-          label={t("projects.status")}
-          options={PROJECT_STATUSES.map((s) => ({ value: s, label: t(`enums.projectStatus.${s}`) }))}
-        />
+        <SelectField name="type" label={t("projects.type")} description={t("projects.typeHint")} options={PROJECT_TYPES.map((v) => ({ value: v, label: t(`projects.types.${v}`) }))} />
+        {admin ? <SelectField name="ownerId" label={t("projects.owner")} options={staff} optional /> : <span />}
+        <SelectField name="status" label={t("projects.status")} options={PROJECT_STATUSES.map((s) => ({ value: s, label: t(`enums.projectStatus.${s}`) }))} />
+        <SelectField name="priority" label={t("projects.priority")} options={PROJECT_PRIORITIES.map((v) => ({ value: v, label: t(`projects.priorities.${v}`) }))} />
+        <SelectField name="health" label={t("projects.healthLabel")} description={t("projects.healthHint")} options={PROJECT_HEALTH.map((v) => ({ value: v, label: t(`projects.health.${v}`) }))} />
+        <span />
         <DateField name="startDate" label={t("projects.start")} optional />
         <DateField name="dueDate" label={t("projects.due")} optional />
+        <TextareaField name="inScope" label={t("projects.inScope")} description={t("projects.oneLineEach")} rows={4} optional />
+        <TextareaField name="outOfScope" label={t("projects.outOfScope")} description={t("projects.oneLineEach")} rows={4} optional />
+        <NumberField name="budgetPlanned" label={t("projects.budgetPlanned")} min={0} optional />
+        <NumberField name="budgetSpent" label={t("projects.budgetSpent")} min={0} optional />
       </div>
       {!project && (
         <fieldset className="space-y-2" data-starting-phases>

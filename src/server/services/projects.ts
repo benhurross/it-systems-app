@@ -1,21 +1,25 @@
-import { and, asc, desc, eq, exists, getTableColumns, max, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, getTableColumns, inArray, max, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { ref } from "@/lib/domain";
 import { can } from "@/lib/permissions";
 import { spreadPhases } from "@/lib/projects";
-import type { phaseInput, projectCreate, projectInput } from "@/lib/schemas";
+import { evaluationScore } from "@/lib/projects";
+import type { phaseInput, projectCreate, projectInput, projectItemInput, projectUpdateInput, recommendationInput, stakeholderInput } from "@/lib/schemas";
 import { audit } from "../audit";
 import type { SessionUser } from "../auth";
 import { db } from "../db";
-import { projectPhases, projects, teamTasks, users } from "../db/schema";
+import { attachments, employees, projectItems, projectPeople, projectPhases, projects, projectUpdates, teamTasks, users } from "../db/schema";
+import { removeStoredFile } from "../files";
 import { forbidden, notFound, one } from "../http";
 
 /**
  * IT projects. A project has phases, in order, and its tasks are Team Management tasks in those
  * phases: given, moved, reviewed and confirmed as any other, and dated within their phase. Only an
- * Admin creates or changes a project, its phases or its tasks; an Admin sees every project, anyone
- * else the projects they have a task in or own. In a project's timeline, a confidential task is
- * seen only by the member it is for and the Admins.
+ * Admin creates a project, or deletes it, or changes its phases or tasks; an Admin or the project's
+ * owner changes what it is (purpose, scope, type, health, budget), its lists (evaluation,
+ * deliverables, risks, links), its people, its documents and its recommendation. An Admin sees every
+ * project; anyone else the projects they own or have a task in, and may post updates to them. In a
+ * project's timeline, a confidential task is seen only by the member it is for and the Admins.
  */
 
 const isAdmin = (actor: SessionUser) => can(actor.role, "manager");
@@ -43,8 +47,21 @@ const withOwner = () =>
     .leftJoin(users, eq(users.id, projects.ownerId));
 
 export async function listProjects(actor: SessionUser) {
-  return withOwner().where(visible(actor)).orderBy(desc(projects.createdAt));
+  const rows = await withOwner().where(visible(actor)).orderBy(desc(projects.createdAt));
+  const scores = await evaluationScores(rows.filter((r) => r.type === "evaluation").map((r) => r.id));
+  return rows.map((r) => ({ ...r, evaluation: (scores as Record<number, ReturnType<typeof evaluationScore>>)[r.id] ?? null }));
 }
+
+/** The project, if the actor may see it (else not found); with `edit`, if they may also change it. */
+export async function projectAccess(id: number, actor: SessionUser, need: "view" | "edit") {
+  const [project] = await db.select().from(projects).where(and(eq(projects.id, id), visible(actor)));
+  if (!project) throw notFound();
+  if (need === "edit" && !mayEdit(project, actor)) throw forbidden();
+  return project;
+}
+
+/** An Admin, or the project's owner. */
+const mayEdit = (project: { ownerId: string | null }, actor: SessionUser) => isAdmin(actor) || project.ownerId === actor.id;
 
 /** A project with its phases, in order, and its tasks, as the actor may see them. */
 export async function getProject(id: number, actor: SessionUser) {
@@ -84,11 +101,37 @@ export async function getProject(id: number, actor: SessionUser) {
     doneCount: list.filter((t) => t.status === "confirmed").length,
     progress: list.length ? Math.round(list.reduce((n, t) => n + t.progress, 0) / list.length) : 0,
   });
+  const [items, people, updates, [{ documents }]] = await Promise.all([
+    db.select().from(projectItems).where(eq(projectItems.projectId, id)).orderBy(asc(projectItems.position), asc(projectItems.id)),
+    db
+      .select({ id: projectPeople.id, employeeId: projectPeople.employeeId, role: projectPeople.role, name: employees.name, jobTitle: employees.jobTitle, email: employees.email })
+      .from(projectPeople)
+      .innerJoin(employees, eq(employees.id, projectPeople.employeeId))
+      .where(eq(projectPeople.projectId, id))
+      .orderBy(asc(projectPeople.role), asc(employees.name)),
+    db.select().from(projectUpdates).where(eq(projectUpdates.projectId, id)).orderBy(desc(projectUpdates.createdAt), desc(projectUpdates.id)).limit(100),
+    db
+      .select({ documents: sql<number>`count(*)`.mapWith(Number) })
+      .from(attachments)
+      .where(and(eq(attachments.entity, "project"), eq(attachments.entityId, id))),
+  ]);
+  const criteria = items.filter((i) => i.kind === "criterion");
   return {
     ...project,
     progress: summary(tasks).progress,
     phases: phases.map((p) => ({ ...p, ...summary(ofPhase(p.id)) })),
     tasks,
+    criteria,
+    evaluation: evaluationScore(criteria),
+    deliverables: items.filter((i) => i.kind === "deliverable"),
+    risks: items.filter((i) => i.kind === "risk"),
+    links: items.filter((i) => i.kind === "link"),
+    people,
+    updates,
+    documents,
+    /** What the actor may do here: change it (an Admin or its owner), and give its tasks (an Admin). */
+    mayEdit: mayEdit(project, actor),
+    mayPlan: isAdmin(actor),
   };
 }
 
@@ -105,17 +148,24 @@ export async function createProject(input: z.infer<typeof projectCreate>, actor:
   return row;
 }
 
+/** What the project is: by an Admin or its owner (only an Admin gives it another owner). */
 export async function updateProject(id: number, input: z.infer<typeof projectInput>, actor: SessionUser) {
-  mustBeAdmin(actor);
+  const current = await projectAccess(id, actor, "edit");
+  if (!isAdmin(actor) && input.ownerId !== current.ownerId) throw forbidden();
   const row = one(await db.update(projects).set(input).where(eq(projects.id, id)).returning());
   await audit(actor, "update", "project", id, `Updated ${ref("project", id)}: ${row.name} (${row.status})`);
   return row;
 }
 
-/** Removes a project, its phases and its tasks for good. */
+/** Removes a project, its phases, tasks, lists, people, updates and documents for good. */
 export async function deleteProject(id: number, actor: SessionUser) {
   mustBeAdmin(actor);
   const row = one(await db.delete(projects).where(eq(projects.id, id)).returning());
+  const files = await db
+    .delete(attachments)
+    .where(and(eq(attachments.entity, "project"), eq(attachments.entityId, id)))
+    .returning({ key: attachments.storageKey });
+  for (const f of files) await removeStoredFile(f.key);
   await audit(actor, "delete", "project", id, `Deleted ${ref("project", id)}: ${row.name}`);
   return { id };
 }
@@ -159,4 +209,126 @@ export async function deletePhase(id: number, actor: SessionUser) {
   const row = one(await db.delete(projectPhases).where(eq(projectPhases.id, id)).returning());
   await audit(actor, "update", "project", row.projectId, `Removed the phase "${row.name}" from ${ref("project", row.projectId)}`);
   return { id };
+}
+
+// ---------------------------------------------------------------- evaluation, deliverables, risks, links
+
+const ITEM_WORDS = { criterion: "evaluation area", deliverable: "deliverable", risk: "risk", link: "link" } as const;
+
+export async function addItem(projectId: number, input: z.infer<typeof projectItemInput>, actor: SessionUser) {
+  await projectAccess(projectId, actor, "edit");
+  const [{ last }] = await db
+    .select({ last: max(projectItems.position) })
+    .from(projectItems)
+    .where(and(eq(projectItems.projectId, projectId), eq(projectItems.kind, input.kind)));
+  const row = one(await db.insert(projectItems).values({ ...input, weight: input.kind === "criterion" ? (input.weight ?? 1) : null, projectId, position: (last ?? -1) + 1 }).returning());
+  await audit(actor, "update", "project", projectId, `Added the ${ITEM_WORDS[row.kind]} "${row.title}" to ${ref("project", projectId)}`);
+  return row;
+}
+
+async function itemFor(id: number, actor: SessionUser) {
+  const item = one(await db.select().from(projectItems).where(eq(projectItems.id, id)));
+  await projectAccess(item.projectId, actor, "edit");
+  return item;
+}
+
+export async function updateItem(id: number, input: z.infer<typeof projectItemInput>, actor: SessionUser) {
+  const before = await itemFor(id, actor);
+  const row = one(
+    await db
+      .update(projectItems)
+      .set({ ...input, kind: before.kind, weight: before.kind === "criterion" ? (input.weight ?? 1) : null })
+      .where(eq(projectItems.id, id))
+      .returning(),
+  );
+  await audit(actor, "update", "project", row.projectId, `Changed the ${ITEM_WORDS[row.kind]} "${row.title}" of ${ref("project", row.projectId)}`);
+  return row;
+}
+
+/** Moves a line one place up or down its list. */
+export async function moveItem(id: number, direction: "up" | "down", actor: SessionUser) {
+  const item = await itemFor(id, actor);
+  const list = await db
+    .select()
+    .from(projectItems)
+    .where(and(eq(projectItems.projectId, item.projectId), eq(projectItems.kind, item.kind)))
+    .orderBy(asc(projectItems.position), asc(projectItems.id));
+  const at = list.findIndex((i) => i.id === id);
+  const to = direction === "up" ? at - 1 : at + 1;
+  if (to < 0 || to >= list.length) return item;
+  [list[at], list[to]] = [list[to], list[at]];
+  await db.transaction(async (tx) => {
+    for (const [position, i] of list.entries()) await tx.update(projectItems).set({ position }).where(eq(projectItems.id, i.id));
+  });
+  return { ...item, position: to };
+}
+
+export async function deleteItem(id: number, actor: SessionUser) {
+  const item = await itemFor(id, actor);
+  await db.delete(projectItems).where(eq(projectItems.id, id));
+  await audit(actor, "update", "project", item.projectId, `Removed the ${ITEM_WORDS[item.kind]} "${item.title}" from ${ref("project", item.projectId)}`);
+  return { id };
+}
+
+/** The evaluation's outcome, why, and who decided when; none, to take it back. */
+export async function setRecommendation(projectId: number, input: z.infer<typeof recommendationInput>, actor: SessionUser) {
+  await projectAccess(projectId, actor, "edit");
+  const decided = input.recommendation ? { decidedByName: actor.name, decidedAt: new Date() } : { decidedByName: null, decidedAt: null };
+  const row = one(
+    await db
+      .update(projects)
+      .set({ recommendation: input.recommendation, recommendationNote: input.recommendation ? input.note : null, ...decided })
+      .where(eq(projects.id, projectId))
+      .returning(),
+  );
+  await audit(actor, "update", "project", projectId, input.recommendation ? `Recommended "${input.recommendation.replace(/_/g, " ")}" for ${ref("project", projectId)}` : `Withdrew the recommendation for ${ref("project", projectId)}`);
+  if (input.recommendation) {
+    await db.insert(projectUpdates).values({
+      projectId,
+      kind: "decision",
+      body: `Recommendation: ${input.recommendation.replace(/_/g, " ")}${input.note ? `. ${input.note}` : ""}`,
+      userId: actor.id,
+      userName: actor.name,
+    });
+  }
+  return row;
+}
+
+// ---------------------------------------------------------------- people and updates
+
+export async function addPerson(projectId: number, input: z.infer<typeof stakeholderInput>, actor: SessionUser) {
+  await projectAccess(projectId, actor, "edit");
+  const employee = one(await db.select().from(employees).where(eq(employees.id, input.employeeId)));
+  const [row] = await db.insert(projectPeople).values({ ...input, projectId }).onConflictDoNothing().returning();
+  await audit(actor, "update", "project", projectId, `Added ${employee.name} to ${ref("project", projectId)} as ${input.role}`);
+  return row ?? { projectId, ...input };
+}
+
+export async function removePerson(id: number, actor: SessionUser) {
+  const row = one(await db.select().from(projectPeople).where(eq(projectPeople.id, id)));
+  await projectAccess(row.projectId, actor, "edit");
+  await db.delete(projectPeople).where(eq(projectPeople.id, id));
+  return { id };
+}
+
+/** An update from anyone who sees the project; a decision only from an Admin or its owner. */
+export async function addUpdate(projectId: number, input: z.infer<typeof projectUpdateInput>, actor: SessionUser) {
+  await projectAccess(projectId, actor, input.kind === "decision" ? "edit" : "view");
+  return one(await db.insert(projectUpdates).values({ projectId, ...input, userId: actor.id, userName: actor.name }).returning());
+}
+
+/** Its writer, an Admin or the project's owner takes an update back. */
+export async function deleteUpdate(id: number, actor: SessionUser) {
+  const row = one(await db.select().from(projectUpdates).where(eq(projectUpdates.id, id)));
+  const project = await projectAccess(row.projectId, actor, "view");
+  if (row.userId !== actor.id && !mayEdit(project, actor)) throw forbidden();
+  await db.delete(projectUpdates).where(eq(projectUpdates.id, id));
+  return { id };
+}
+
+/** For the projects list: each project's evaluation score, where it has scored areas. */
+export async function evaluationScores(ids: number[]) {
+  if (ids.length === 0) return {};
+  const rows = await db.select().from(projectItems).where(and(inArray(projectItems.projectId, ids), eq(projectItems.kind, "criterion")));
+  return Object.fromEntries(ids.map((id) => [id, evaluationScore(rows.filter((r) => r.projectId === id))]));
 }

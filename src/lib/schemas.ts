@@ -20,14 +20,21 @@ import {
   KPI_UNITS,
   MONITOR_METHODS,
   PRIORITIES,
+  PROJECT_HEALTH,
+  PROJECT_ITEM_KINDS,
+  PROJECT_PRIORITIES,
+  PROJECT_RISK_LEVELS,
   PROJECT_STATUSES,
+  PROJECT_TYPES,
+  PROJECT_UPDATE_KINDS,
+  RECOMMENDATIONS,
+  STAKEHOLDER_ROLES,
   PURCHASE_STATUSES,
   RELATION_TYPES,
   RISK_STATUSES,
   SEVERITIES,
   SMTP_SECURITY,
   SUPPORT_STATUSES,
-  TASK_STATUSES,
   TICKET_STATUSES,
   TICKET_TYPES,
   VULN_STATUSES,
@@ -252,17 +259,61 @@ export const budgetInput = z.object({
   amount,
 });
 
-export const projectInput = z.object({
-  name,
-  description: optionalText,
-  ownerId: optionalUser,
-  status: z.enum(PROJECT_STATUSES),
-  startDate: optionalDay,
-  dueDate: optionalDay,
-});
+/** A line of a project's scope. */
+const scopeLines = z
+  .preprocess((v) => (v == null ? [] : typeof v === "string" ? v.split(/\r?\n/) : v), z.array(z.string().trim().max(300)).max(40))
+  .transform((lines) => lines.filter(Boolean));
+const optionalAmount = amount.nullish().transform((v) => v ?? null);
+
+export const projectInput = z
+  .object({
+    name,
+    /** Its purpose. */
+    description: optionalText,
+    ownerId: optionalUser,
+    status: z.enum(PROJECT_STATUSES),
+    type: z.enum(PROJECT_TYPES).default("implementation"),
+    priority: z.enum(PROJECT_PRIORITIES).default("medium"),
+    health: z.enum(PROJECT_HEALTH).default("on_track"),
+    startDate: optionalDay,
+    dueDate: optionalDay,
+    inScope: scopeLines,
+    outOfScope: scopeLines,
+    budgetPlanned: optionalAmount,
+    budgetSpent: optionalAmount,
+  })
+  .refine((p) => !p.startDate || !p.dueDate || p.dueDate >= p.startDate, { message: "validation.endBeforeStart", path: ["dueDate"] });
 
 /** A new project: its phases' names, in order, from the starting list the creator may change. */
-export const projectCreate = projectInput.extend({ phases: z.array(z.string().trim().min(1).max(80)).max(20).default([]) });
+export const projectCreate = projectInput.and(z.object({ phases: z.array(z.string().trim().min(1).max(80)).max(20).default([]) }));
+
+const oneToFive = z.number().int().min(1).max(5);
+/**
+ * A line of one of a project's lists: an area evaluated (weighted and scored 1 to 5), a
+ * deliverable (ticked when delivered), a risk (its level, closed when no longer a worry), a link.
+ */
+export const projectItemInput = z
+  .object({
+    kind: z.enum(PROJECT_ITEM_KINDS),
+    title: z.string().trim().min(1).max(200),
+    detail: optionalText,
+    weight: oneToFive.nullish().transform((v) => v ?? null),
+    score: oneToFive.nullish().transform((v) => v ?? null),
+    notes: optionalText,
+    url: z
+      .url({ protocol: /^https?$/ })
+      .max(2000)
+      .nullish()
+      .transform((v) => v ?? null),
+    level: z.enum(PROJECT_RISK_LEVELS).nullish().transform((v) => v ?? null),
+    done: z.boolean().default(false),
+  })
+  .refine((i) => i.kind !== "link" || !!i.url, { message: "validation.urlRequired", path: ["url"] });
+
+export const stakeholderInput = z.object({ employeeId: id, role: z.enum(STAKEHOLDER_ROLES) });
+export const projectUpdateInput = z.object({ kind: z.enum(PROJECT_UPDATE_KINDS).default("update"), body: z.string().trim().min(1).max(4000) });
+/** An evaluation's outcome, or none yet. */
+export const recommendationInput = z.object({ recommendation: z.enum(RECOMMENDATIONS).nullable(), note: optionalText });
 
 /** A project's phase: its name and the days it runs. */
 export const phaseInput = z

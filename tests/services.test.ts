@@ -16,7 +16,6 @@ const changes = await import("@/server/services/changes");
 const assets = await import("@/server/services/assets");
 const licenses = await import("@/server/services/licenses");
 const finance = await import("@/server/services/finance");
-const projects = await import("@/server/services/projects");
 const risk = await import("@/server/services/risk");
 const people = await import("@/server/services/people");
 const lookups = await import("@/server/services/lookups");

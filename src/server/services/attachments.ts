@@ -2,12 +2,13 @@ import { and, count, desc, eq } from "drizzle-orm";
 import { ATTACHMENT_KINDS_FOR, type AttachmentEntity, type AttachmentKind } from "@/lib/domain";
 import { cleanFileName, MAX_UPLOAD_BYTES, sniffType } from "@/lib/files";
 import { audit, type Actor } from "../audit";
+import type { SessionUser } from "../auth";
 import { db } from "../db";
-import { assets, attachments, contracts, purchases, workstationChecks } from "../db/schema";
+import { assets, attachments, contracts, projects, purchases, workstationChecks } from "../db/schema";
 import { badRequest, notFound, one } from "../http";
 import { readStoredFile, removeStoredFile, storeFile } from "../files";
 
-const PARENTS = { asset: assets, purchase: purchases, contract: contracts, workstation_check: workstationChecks } as const;
+const PARENTS = { asset: assets, purchase: purchases, contract: contracts, workstation_check: workstationChecks, project: projects } as const;
 
 async function parentExists(entity: AttachmentEntity, id: number) {
   const table = PARENTS[entity];
@@ -95,4 +96,19 @@ export async function deleteAttachment(id: number, actor: Actor) {
   await removeStoredFile(row.storageKey);
   await audit(actor, "detach", row.entity, row.entityId, `Removed ${row.kind.replace(/_/g, " ")} "${row.name}"`);
   return { id };
+}
+
+/**
+ * A project's documents follow the project's rules: seen by whoever sees the project, added and
+ * removed by an Admin or its owner. Other records' documents are anyone's in IT.
+ */
+export async function checkAttachmentAccess(entity: AttachmentEntity, entityId: number, actor: SessionUser, need: "view" | "edit") {
+  if (entity !== "project") return;
+  const { projectAccess } = await import("./projects");
+  await projectAccess(entityId, actor, need);
+}
+
+/** Which record an attachment belongs to. */
+export async function attachmentOwnerOf(id: number) {
+  return one(await db.select({ entity: attachments.entity, entityId: attachments.entityId }).from(attachments).where(eq(attachments.id, id)));
 }

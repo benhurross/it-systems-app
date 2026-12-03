@@ -7,8 +7,9 @@ export const GET = handler(async (_req, ctx: RouteContext<"/api/projects/[id]">)
   return getProject(await idParam(ctx), user);
 });
 
+/** What the project is: by an Admin or its owner. */
 export const PATCH = handler(async (req, ctx: RouteContext<"/api/projects/[id]">) => {
-  const user = await requireUser("manager");
+  const user = await requireUser("it");
   return updateProject(await idParam(ctx), await body(req, projectInput), user);
 });
 

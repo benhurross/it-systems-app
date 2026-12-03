@@ -61,6 +61,9 @@ const TABLES = [
   "vulnerabilities",
   "risks",
   "project_phases",
+  "project_items",
+  "project_people",
+  "project_updates",
   "projects",
   "budgets",
   "purchases",
@@ -850,6 +853,45 @@ export async function seedDemo(now = new Date(), options: { people?: Person[] } 
         };
       }),
     );
+  }
+
+  // An evaluation, as the IT manager plans one: why, what it covers, the areas scored, a link and an update.
+  {
+    const [giver] = await db.select({ id: s.users.id, name: s.users.name }).from(s.users).where(eq(s.users.id, admin));
+    const [evaluation] = await db
+      .insert(s.projects)
+      .values({
+        name: "Endpoint and patch management evaluation",
+        description: "Evaluate an endpoint management tool to see whether it meets our security, operational and compliance needs.",
+        ownerId: sysadmin,
+        status: "active",
+        type: "evaluation",
+        priority: "high",
+        health: "on_track",
+        startDate: day(-3),
+        dueDate: day(25),
+        inScope: ["Company laptops and desktops", "Windows servers", "Patch approval and scheduling"],
+        outOfScope: ["Mobile phones", "Network devices"],
+        budgetPlanned: 30_000,
+        budgetSpent: 0,
+        createdAt: at(day(-5), 9),
+      })
+      .returning();
+    const areas: [string, string, number, number | null][] = [
+      ["Patch management", "Patch discovery, approval, scheduling and deployment across endpoints.", 3, 4],
+      ["Vulnerability assessment", "Vulnerability scanning, risk detection and prioritisation.", 3, 3],
+      ["Hardware and software inventory", "How accurate, complete and deep the inventory is.", 2, 4],
+      ["Software deployment", "Packaging, deployment methods and support for common application updates.", 2, null],
+      ["Remote management, reporting and automation", "Remote access, reports and dashboards, and automating routine IT tasks.", 1, null],
+    ];
+    await db.insert(s.projectItems).values([
+      ...areas.map(([title, detail, weight, score], position) => ({ projectId: evaluation.id, kind: "criterion" as const, position, title, detail, weight, score })),
+      { projectId: evaluation.id, kind: "link" as const, position: 0, title: "Vendor website", url: "https://example.com/" },
+      { projectId: evaluation.id, kind: "risk" as const, position: 0, title: "Agent conflicts with the current antivirus", detail: "Test on five pilot machines first.", level: "medium" as const },
+    ]);
+    const phaseNames = ["Planning", "Procurement", "Implementation", "Testing", "Handover"];
+    await db.insert(s.projectPhases).values(spreadPhases(evaluation.startDate, evaluation.dueDate, phaseNames.length).map((days, position) => ({ projectId: evaluation.id, name: phaseNames[position], position, ...days })));
+    await db.insert(s.projectUpdates).values({ projectId: evaluation.id, body: "Trial licence received; pilot machines chosen.", userId: giver.id, userName: giver.name, createdAt: at(day(-1), 11) });
   }
 
   await db.insert(s.risks).values(

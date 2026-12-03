@@ -367,6 +367,20 @@
     position: fixed;
     inset: 0 auto auto 0;
   }
+  /* A project's page prints as its summary: no menu, top bar or background, with a margin. */
+  body:has([data-project-page]) [data-slot="sidebar-gap"],
+  body:has([data-project-page]) [data-slot="sidebar-container"],
+  body:has([data-project-page]) [data-topbar],
+  body:has([data-project-page]) [data-mesh-background] {
+    display: none !important;
+  }
+  body:has([data-project-page]) main {
+    padding: 12mm !important;
+  }
+  body:has([data-project-page]) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 

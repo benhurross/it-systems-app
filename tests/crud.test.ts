@@ -1,4 +1,5 @@
 import { assetSpecs } from "@/lib/asset-specs";
+import { projectCreate, projectInput } from "@/lib/schemas";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { changeInput } from "@/lib/schemas";
 import { createTestDb } from "./helpers/db";
@@ -136,8 +137,8 @@ describe("create, read and update for every register", () => {
   it("projects and their phases", async () => {
     const admin = await asUser("admin@applus.test");
     const input = { name: "CRUD project", description: null, ownerId: null, status: "planned" as const, startDate: null, dueDate: null };
-    const project = await projects.createProject({ ...input, phases: [] }, admin);
-    expect((await projects.updateProject(project.id, { ...input, status: "active" }, admin)).status).toBe("active");
+    const project = await projects.createProject(projectCreate.parse(input), admin);
+    expect((await projects.updateProject(project.id, projectInput.parse({ ...input, status: "active" }), admin)).status).toBe("active");
     const phase = await projects.createPhase(project.id, { name: "Only phase", startDate: null, endDate: null }, admin);
     await projects.deletePhase(phase.id, admin);
     expect((await projects.getProject(project.id, admin)).phases).toEqual([]);
