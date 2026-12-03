@@ -381,6 +381,11 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  /* The full report printed below the summary: what it says, not the buttons to change it. */
+  [data-project-print] button,
+  [data-project-print] [data-slot="dropdown-menu-trigger"] {
+    display: none !important;
+  }
 }
 
 

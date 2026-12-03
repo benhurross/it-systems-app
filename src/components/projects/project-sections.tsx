@@ -2,8 +2,8 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, ChevronUp, ExternalLink, Gavel, Lock, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useId, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { createContext, useContext, useId, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { AttachmentList } from "@/components/attachments";
@@ -12,10 +12,10 @@ import { Person, PersonAvatar } from "@/components/person";
 import { StatusBadge, type Tone } from "@/components/status-badge";
 import { TaskProgress } from "@/components/team/task-bits";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useApi, useApiMutation } from "@/hooks/use-api";
 import { useFormat } from "@/hooks/use-format";
@@ -29,22 +29,52 @@ import type { ProjectTask } from "./project-timeline";
 type Item = ProjectDetail["criteria"][number];
 
 export const HEALTH_TONE: Record<ProjectHealth, Tone> = { on_track: "success", at_risk: "warning", off_track: "danger" };
-const RECOMMENDATION_TONE: Record<Recommendation, Tone> = { adopt: "success", adopt_with_conditions: "warning", do_not_adopt: "danger" };
+export const RECOMMENDATION_TONE: Record<Recommendation, Tone> = { adopt: "success", adopt_with_conditions: "warning", do_not_adopt: "danger" };
 const RISK_TONE = { low: "neutral", medium: "warning", high: "danger" } as const;
 
-/** A card with a title, an optional action beside it, and what it holds. */
+/** Where a section shows: in a panel from the side (closed with `onClose`), or else in the printed report. */
+const Panel = createContext<{ onClose: () => void } | null>(null);
+
+/** Shows the section inside it as a panel sliding in from the side, as the checklists do. */
+export function SectionPanel({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return <Panel.Provider value={{ onClose }}>{children}</Panel.Provider>;
+}
+
+/**
+ * A section of the project: its title, an optional action beside it, and what it holds. On screen it
+ * is a panel from the side; in the printed report, a block of the page.
+ */
 export function Section({ title, description, action, children, className, ...rest }: { title: string; description?: string; action?: ReactNode; children: ReactNode; className?: string } & Record<`data-${string}`, string>) {
+  const panel = useContext(Panel);
+  const locale = useLocale();
+  if (panel) {
+    return (
+      <Sheet open onOpenChange={(open) => !open && panel.onClose()}>
+        <SheetContent
+          side={locale === "ar" ? "left" : "right"}
+          className={cn("w-full overflow-y-auto data-[side=left]:sm:max-w-xl data-[side=right]:sm:max-w-xl", className)}
+          // Without a description, say so, or the panel warns of one missing.
+          {...(description ? {} : { "aria-describedby": undefined })}
+          {...rest}
+        >
+          <SheetHeader className="pe-12">
+            <SheetTitle className="text-lg">{title}</SheetTitle>
+            {description && <SheetDescription>{description}</SheetDescription>}
+          </SheetHeader>
+          {action && <div className="flex flex-wrap gap-2 px-4">{action}</div>}
+          <div className="px-4 pb-6">{children}</div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
   return (
-    <Card className={cn("gap-4", className)} {...rest}>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 space-y-1">
-          <CardTitle className="text-lg">{title}</CardTitle>
-          {description && <CardDescription>{description}</CardDescription>}
-        </div>
-        {action}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section className={cn("break-inside-avoid space-y-3", className)} {...rest}>
+      <div className="space-y-0.5">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 

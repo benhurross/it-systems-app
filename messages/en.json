@@ -1679,7 +1679,17 @@
       },
       "closed": "Closed: no longer a concern",
       "delivered": "Delivered"
-    }
+    },
+    "dates": "Dates",
+    "linkCount": "{count, plural, =0 {No links} one {# link} other {# links}}",
+    "scopeCounts": "{in} in scope · {out} out",
+    "scoreShort": "{score} of 5 ({percent}%)",
+    "notScoredYet": "Not scored yet",
+    "noDeliverablesShort": "None listed yet",
+    "peopleCount": "{count, plural, =0 {No one yet} one {# person} other {# people}}",
+    "latestUpdate": "Latest update",
+    "latestDecision": "Latest decision",
+    "allUpdates": "All updates ({count})"
   },
   "finance": {
     "title": "Finance",

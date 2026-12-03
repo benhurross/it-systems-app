@@ -1679,7 +1679,17 @@
       },
       "closed": "مغلق: لم يعد مصدر قلق",
       "delivered": "تم التسليم"
-    }
+    },
+    "dates": "التواريخ",
+    "linkCount": "{count, plural, =0 {لا روابط} one {رابط واحد} other {# روابط}}",
+    "scopeCounts": "{in} ضمن النطاق · {out} خارجه",
+    "scoreShort": "{score} من 5 ({percent}%)",
+    "notScoredYet": "لم يُقيَّم بعد",
+    "noDeliverablesShort": "لا شيء بعد",
+    "peopleCount": "{count, plural, =0 {لا أحد بعد} one {شخص واحد} other {# أشخاص}}",
+    "latestUpdate": "آخر تحديث",
+    "latestDecision": "آخر قرار",
+    "allUpdates": "كل التحديثات ({count})"
   },
   "finance": {
     "title": "المالية",

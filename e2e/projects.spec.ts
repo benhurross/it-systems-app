@@ -84,6 +84,51 @@ test("a project in phases: its tasks are Team tasks on a timeline, done by the m
   await page.getByRole("radio", { name: "Timeline" }).click();
   await expect(planning).toContainText("1 of 1 tasks confirmed");
   await expect(planning).toContainText("Finished");
+
+  // Its sections, in brief on the page, open in a panel from the side.
+  const deliverablesTile = page.locator("[data-tile='deliverables']");
+  await expect(deliverablesTile).toContainText("None listed yet");
+  await deliverablesTile.click();
+  const deliverables = page.getByRole("dialog", { name: "Deliverables" });
+  for (const title of ["Access points installed", "Coverage report"]) {
+    await deliverables.getByRole("button", { name: "Add deliverable" }).click();
+    const add = page.getByRole("dialog", { name: "Add deliverable" });
+    await add.getByLabel("Deliverable").fill(title);
+    await add.getByRole("button", { name: "Save" }).click();
+    await expect(add).toBeHidden();
+  }
+  await deliverables.getByRole("checkbox", { name: "Access points installed delivered" }).click();
+  await expect(deliverables).toContainText("1 of 2 delivered");
+  await page.keyboard.press("Escape");
+  await expect(deliverablesTile).toContainText("1 of 2 delivered");
+
+  const risksTile = page.locator("[data-tile='risks']");
+  await expect(risksTile).toContainText("None open");
+  await risksTile.click();
+  const risks = page.getByRole("dialog", { name: "Risks and issues" });
+  await risks.getByRole("button", { name: "Add risk" }).click();
+  const risk = page.getByRole("dialog", { name: "Add risk" });
+  await risk.getByLabel("Risk or issue").fill("Ceiling access needs a permit");
+  await choose(page, "Level", "High");
+  await risk.getByRole("button", { name: "Save" }).click();
+  await expect(risk).toBeHidden();
+  await expect(risks).toContainText("Ceiling access needs a permit");
+  await page.keyboard.press("Escape");
+  await expect(risksTile).toContainText("1 open");
+  await expect(risksTile).toContainText("High");
+  await expect(page.locator("[data-tile='people']")).toContainText("1 person");
+
+  // Printed, it is the full report: every section, not the tiles.
+  await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  const report = page.locator("[data-project-print]");
+  await expect(report.first()).toBeVisible();
+  await expect(report.locator("[data-section='deliverables']")).toContainText("Coverage report");
+  await expect(report.locator("[data-section='risks']")).toContainText("Ceiling access needs a permit");
+  await expect(page.locator("[data-tiles]")).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await page.emulateMedia({ media: "screen" });
+  await expect(report).toHaveCount(0);
   console.assertClean();
 });
 
@@ -128,13 +173,21 @@ test("an evaluation: its owner writes the scope, scores the areas and records th
   await choose(mine, "Health", "At risk");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-  const scope = mine.locator("[data-section='scope']");
+  // The page shows it in brief; each section opens in a panel from the side.
+  await expect(mine.locator("[data-tile='purpose']")).toContainText("Choose a remote support tool for the service desk.");
+  await expect(mine.locator("[data-tile='scope']")).toContainText("2 in scope · 1 out");
+  await expect(mine.getByText("At risk", { exact: true })).toBeVisible();
+  await mine.locator("[data-tile='scope']").click();
+  const scope = mine.getByRole("dialog", { name: "Project scope" });
   await expect(scope).toContainText("Unattended access");
   await expect(scope).toContainText("Session recording");
   await expect(scope).toContainText("Mobile devices");
-  await expect(mine.getByText("At risk", { exact: true })).toBeVisible();
+  await mine.keyboard.press("Escape");
+  await expect(scope).toBeHidden();
 
   // Two areas, weighted and scored: (3x4 + 1x2) / 4 = 3.5 of 5, 70%.
+  await expect(mine.locator("[data-tile='evaluation']")).toContainText("Not scored yet");
+  await mine.locator("[data-tile='evaluation']").click();
   const evaluation = mine.locator("[data-section='evaluation']");
   for (const [area, weight, score] of [["Security", "×3 (important)", "4 – Good"], ["Price", "×1 (minor)", "2 – Weak"]] as const) {
     await evaluation.getByRole("button", { name: "Add area" }).click();
@@ -153,12 +206,21 @@ test("an evaluation: its owner writes the scope, scores the areas and records th
   await decide.getByLabel("Why (and any conditions)").fill("If the licence price holds");
   await decide.getByRole("button", { name: "Save" }).click();
   await expect(evaluation.locator("[data-recommendation]")).toContainText("Adopt with conditions");
-  await expect(mine.locator("[data-update='decision']").first()).toContainText("Recommendation: adopt with conditions. If the licence price holds");
+  await mine.keyboard.press("Escape");
+  await expect(evaluation).toBeHidden();
+  await expect(mine.locator("[data-tile='evaluation']")).toContainText("3.5 of 5 (70%)");
+  await expect(mine.locator("[data-tile='evaluation']")).toContainText("Adopt with conditions");
+  // The decision is the latest news, under the summary.
+  await expect(mine.locator("[data-latest-update='decision']")).toContainText("Recommendation: adopt with conditions. If the licence price holds");
 
   // An update from the owner, shown with the newest first.
-  await mine.getByLabel("New update").fill("Vendor demo booked for Sunday");
-  await mine.getByRole("button", { name: "Post" }).click();
-  await expect(mine.locator("[data-update]").first()).toContainText("Vendor demo booked for Sunday");
+  await mine.getByRole("button", { name: "All updates (1)" }).click();
+  const updates = mine.getByRole("dialog", { name: "Updates and decisions" });
+  await updates.getByLabel("New update").fill("Vendor demo booked for Sunday");
+  await updates.getByRole("button", { name: "Post" }).click();
+  await expect(updates.locator("[data-update]").first()).toContainText("Vendor demo booked for Sunday");
+  await mine.keyboard.press("Escape");
+  await expect(mine.locator("[data-latest-update='update']")).toContainText("Vendor demo booked for Sunday");
   ownerConsole.assertClean();
   await owner.close();
 
