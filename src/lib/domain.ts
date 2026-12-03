@@ -42,6 +42,24 @@ export const PROJECT_RISK_LEVELS = ["low", "medium", "high"] as const;
 /** Who a project matters to, beyond its owner and those given its tasks. */
 export const STAKEHOLDER_ROLES = ["sponsor", "requester", "informed"] as const;
 export const PROJECT_UPDATE_KINDS = ["update", "decision"] as const;
+/** What a notification under the bell says happened. */
+export const NOTIFICATION_KINDS = [
+  "ticket_new",
+  "ticket_assigned",
+  "ticket_resolved",
+  "ticket_reply",
+  "task_assigned",
+  "task_returned",
+  "task_done",
+  "task_confirmed",
+  "task_comment",
+  "task_due",
+  "task_overdue",
+  "project_owner",
+  "project_changed",
+  "project_update",
+  "project_decision",
+] as const;
 export const TASK_STATUSES = ["todo", "in_progress", "done"] as const;
 
 export const RISK_STATUSES = ["open", "mitigating", "accepted", "closed"] as const;
@@ -187,6 +205,7 @@ export type ProjectItemKind = (typeof PROJECT_ITEM_KINDS)[number];
 export type ProjectRiskLevel = (typeof PROJECT_RISK_LEVELS)[number];
 export type StakeholderRole = (typeof STAKEHOLDER_ROLES)[number];
 export type ProjectUpdateKind = (typeof PROJECT_UPDATE_KINDS)[number];
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type RiskStatus = (typeof RISK_STATUSES)[number];
 export type VulnStatus = (typeof VULN_STATUSES)[number];

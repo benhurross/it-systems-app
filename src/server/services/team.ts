@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import type { NotificationKind } from "@/lib/domain";
 import { isPlaceholderEmail } from "@/lib/people";
 import { withinPhase } from "@/lib/projects";
 import { can, IT_ROLES } from "@/lib/permissions";
@@ -13,6 +14,7 @@ import { getMailConfig } from "../mail/config";
 import { queueEmail } from "../mail/outbox";
 import { teamTaskEmail, type Locale, type TeamEmailKind } from "../mail/templates";
 import { getSetting } from "../settings";
+import { notify as bell } from "./notifications";
 import type { SessionUser } from "../auth";
 
 /**
@@ -139,6 +141,7 @@ export async function createTask(input: TeamTaskCreate, actor: Actor) {
   for (const task of tasks) {
     await event(task.id, actor, "created");
     if (task.assigneeId !== actor.id) await notify("assigned", task, { who: actor.name });
+    await taskBell("task_assigned", task, { member: true }, actor);
   }
   return { ...tasks[0], created: tasks.length };
 }
@@ -153,6 +156,7 @@ export async function updateTask(id: number, input: TeamTaskInput, actor: Actor)
   if (before.assigneeId !== task.assigneeId) {
     await event(id, actor, "reassigned");
     if (task.assigneeId !== actor.id) await notify("assigned", task, { who: actor.name });
+    await taskBell("task_assigned", task, { member: true }, actor);
   } else await event(id, actor, "edited");
   return task;
 }
@@ -203,10 +207,13 @@ export async function actOnTask(id: number, action: TaskAction, actor: Actor) {
       if (task.status === "todo" && action.progress > 0) Object.assign(values, statusChange(task, "in_progress", actor), { progress: action.progress });
       await set(values);
       await event(id, actor, "progress", { progress: action.progress, text: action.text });
+      if (action.text) await taskBell("task_comment", task, manager ? { member: true } : { managers: true }, actor);
       break;
     }
     case "comment":
       await event(id, actor, "comment", { text: action.text });
+      // The other side hears of it: the member of the Admin's, the Admins of the member's.
+      await taskBell("task_comment", task, manager ? { member: true } : { managers: true }, actor);
       break;
     case "note":
       managerOnly();
@@ -217,6 +224,7 @@ export async function actOnTask(id: number, action: TaskAction, actor: Actor) {
       const done = await set(statusChange(task, "done", actor));
       await event(id, actor, "done", { text: action.text });
       await notifyManagers(done, actor, action.text ?? null);
+      await taskBell("task_done", done, { managers: true }, actor);
       break;
     }
     case "confirm":
@@ -224,6 +232,7 @@ export async function actOnTask(id: number, action: TaskAction, actor: Actor) {
       if (task.status !== "done") throw badRequest("invalidAction");
       await set(statusChange(task, "confirmed", actor));
       await event(id, actor, "confirmed", { text: action.text });
+      await taskBell("task_confirmed", task, { member: true }, actor);
       break;
     case "return": {
       managerOnly();
@@ -231,6 +240,7 @@ export async function actOnTask(id: number, action: TaskAction, actor: Actor) {
       const back = await set(statusChange(task, "in_progress", actor));
       await event(id, actor, "returned", { text: action.text });
       if (back.assigneeId && back.assigneeId !== actor.id) await notify("returned", back, { who: actor.name, comment: action.text });
+      await taskBell("task_returned", back, { member: true }, actor);
       break;
     }
     case "reopen":
@@ -305,6 +315,19 @@ async function notify(kind: "assigned" | "returned", task: Task, p: { who: strin
   if (member) await send(kind, task, [{ email: member.email, manager: false }], p);
 }
 
+/** The Admins a task's news goes to: the one who gave it, else every Admin. */
+async function managersOf(task: Task) {
+  const giver = await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, task.createdById ?? ""));
+  return giver[0] && can(giver[0].role, "manager") ? [giver[0].id] : (await db.select({ id: users.id }).from(users).where(eq(users.role, "admin"))).map((u) => u.id);
+}
+
+/** The bell: the member's opens My work, an Admin's the team board, on the task. */
+async function taskBell(kind: NotificationKind, task: Task, to: { member?: boolean; managers?: boolean }, actor: { id: string | null; name: string } | null, extra: Record<string, string | number | null> = {}) {
+  const params = { title: task.title, ...extra };
+  if (to.member) await bell([task.assigneeId], kind, { actor, link: `/my-work?task=${task.id}`, params });
+  if (to.managers) await bell((await managersOf(task)).filter((id) => id !== task.assigneeId || !to.member), kind, { actor, link: `/team?task=${task.id}`, params });
+}
+
 /** Done, to review: to the Admin who gave it, else every Admin; not to the one who did it. */
 async function notifyManagers(task: Task, actor: Actor, comment: string | null) {
   const giver = await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, task.createdById ?? ""));
@@ -339,6 +362,7 @@ export async function remindDueTasks(now = new Date()) {
     const [giver, member] = await Promise.all([emailOf(task.createdById), emailOf(task.assigneeId)]);
     const to = [...(giver ? [{ email: giver.email, manager: true }] : []), ...(member && member.email !== giver?.email ? [{ email: member.email, manager: false }] : [])];
     await send(kind, task, to, { who: member?.name ?? "" });
+    await taskBell(kind === "overdue" ? "task_overdue" : "task_due", task, { member: true, managers: true }, null, { due: task.dueDate });
   }
   return due.length;
 }

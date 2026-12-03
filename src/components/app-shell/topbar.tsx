@@ -12,6 +12,7 @@ import { CommandMenu } from "./command-menu";
 import { useCurrentUser } from "./current-user";
 import { DisplayMenu } from "./display-menu";
 import { LocaleSwitcher } from "./locale-switcher";
+import { NotificationBell } from "./notification-bell";
 import { UserMenu } from "./user-menu";
 
 export function Topbar() {
@@ -29,6 +30,7 @@ export function Topbar() {
           <Plus />
           {t(it ? "common.newTicket" : "nav.newRequest")}
         </Button>
+        <NotificationBell />
         <DisplayMenu />
         <LocaleSwitcher />
         <UserMenu />

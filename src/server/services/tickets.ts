@@ -12,6 +12,7 @@ import { assets, auditLog, employees, idCards, ticketComments, tickets, users } 
 import { badRequest, forbidden, notFound, one } from "../http";
 import { getSetting } from "../settings";
 import { heldAsset } from "./me";
+import { notify as bell, accountOf, accountsWithRole } from "./notifications";
 import { notifyAssigned, notifyNewTicket, notifyResolved } from "./notify";
 import { autoCloseAt } from "./respond";
 
@@ -127,6 +128,10 @@ export async function createTicket(user: SessionUser, input: NewTicket) {
   );
   await audit(user, "create", "ticket", row.id, `Opened ${ref("ticket", row.id)}: ${row.subject}`);
   await (row.assigneeId ? notifyAssigned(row, user) : notifyNewTicket(row, user.id));
+  // The bell: the person it is given to, else every Admin and IT Admin.
+  const about = { actor: user, link: `/tickets/${row.id}`, params: { ref: ref("ticket", row.id), title: row.subject } };
+  if (row.assigneeId) await bell([row.assigneeId], "ticket_assigned", about);
+  else await bell(await accountsWithRole(["admin", "it_admin"]), "ticket_new", about);
   return row;
 }
 
@@ -192,15 +197,25 @@ export async function updateTicket(user: SessionUser, id: number, input: z.infer
   await audit(user, "update", "ticket", id, `Updated ${ref("ticket", id)}: ${notes.join(", ")}`);
   if (changes.status === "resolved") await notifyResolved(row);
   if (changes.assigneeId) await notifyAssigned(row, user);
+  const params = { ref: ref("ticket", id), title: row.subject };
+  if (changes.status === "resolved") await bell([await accountOf(row.requesterId)], "ticket_resolved", { actor: user, link: `/requests/${id}`, params });
+  if (changes.assigneeId) await bell([changes.assigneeId], "ticket_assigned", { actor: user, link: `/tickets/${id}`, params });
   return row;
 }
 
 export async function addComment(user: SessionUser, id: number, input: z.infer<typeof commentCreate>) {
-  const [ticket] = await db.select({ id: tickets.id }).from(tickets).where(and(eq(tickets.id, id), scope(user)));
+  const [ticket] = await db
+    .select({ id: tickets.id, subject: tickets.subject, requesterId: tickets.requesterId, assigneeId: tickets.assigneeId })
+    .from(tickets)
+    .where(and(eq(tickets.id, id), scope(user)));
   if (!ticket) throw notFound();
   const row = one(
     await db.insert(ticketComments).values({ ticketId: id, authorId: user.id, authorName: user.name, body: input.body }).returning(),
   );
   await audit(user, "comment", "ticket", id, `Commented on ${ref("ticket", id)}`);
+  // The bell: the requester sees IT's reply on their request; the person working it sees the rest.
+  const params = { ref: ref("ticket", id), title: ticket.subject };
+  await bell([await accountOf(ticket.requesterId)], "ticket_reply", { actor: user, link: `/requests/${id}`, params });
+  await bell([ticket.assigneeId], "ticket_reply", { actor: user, link: `/tickets/${id}`, params });
   return row;
 }

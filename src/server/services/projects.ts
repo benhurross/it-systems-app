@@ -10,6 +10,7 @@ import type { SessionUser } from "../auth";
 import { db } from "../db";
 import { attachments, employees, projectItems, projectPeople, projectPhases, projects, projectUpdates, teamTasks, users } from "../db/schema";
 import { removeStoredFile } from "../files";
+import { accountsWithRole, notify as bell } from "./notifications";
 import { forbidden, notFound, one } from "../http";
 
 /**
@@ -145,7 +146,14 @@ export async function createProject(input: z.infer<typeof projectCreate>, actor:
     await db.insert(projectPhases).values(phases.map((name, position) => ({ projectId: row.id, name, position, ...days[position] })));
   }
   await audit(actor, "create", "project", row.id, `Created ${ref("project", row.id)}: ${row.name}`);
+  await bell([row.ownerId], "project_owner", { actor, link: `/projects/${row.id}`, params: { project: row.name } });
   return row;
+}
+
+/** Everyone a project's news goes to: its owner, those with its tasks, and the Admins. */
+async function onProject(projectId: number, ownerId: string | null) {
+  const tasked = await db.selectDistinct({ id: teamTasks.assigneeId }).from(teamTasks).where(eq(teamTasks.projectId, projectId));
+  return [ownerId, ...tasked.map((t) => t.id), ...(await accountsWithRole(["admin"]))];
 }
 
 /** What the project is: by an Admin or its owner (only an Admin gives it another owner). */
@@ -154,6 +162,12 @@ export async function updateProject(id: number, input: z.infer<typeof projectInp
   if (!isAdmin(actor) && input.ownerId !== current.ownerId) throw forbidden();
   const row = one(await db.update(projects).set(input).where(eq(projects.id, id)).returning());
   await audit(actor, "update", "project", id, `Updated ${ref("project", id)}: ${row.name} (${row.status})`);
+  // The bell: a new owner is told; a change of status or health goes to everyone on it.
+  const link = `/projects/${id}`;
+  if (row.ownerId && row.ownerId !== current.ownerId) await bell([row.ownerId], "project_owner", { actor, link, params: { project: row.name } });
+  const to = await onProject(id, row.ownerId);
+  if (row.status !== current.status) await bell(to, "project_changed", { actor, link, params: { project: row.name, field: "status", value: row.status } });
+  if (row.health !== current.health) await bell(to, "project_changed", { actor, link, params: { project: row.name, field: "health", value: row.health } });
   return row;
 }
 
@@ -290,6 +304,11 @@ export async function setRecommendation(projectId: number, input: z.infer<typeof
       userId: actor.id,
       userName: actor.name,
     });
+    await bell(await onProject(projectId, row.ownerId), "project_decision", {
+      actor,
+      link: `/projects/${projectId}`,
+      params: { project: row.name, recommendation: input.recommendation },
+    });
   }
   return row;
 }
@@ -313,8 +332,14 @@ export async function removePerson(id: number, actor: SessionUser) {
 
 /** An update from anyone who sees the project; a decision only from an Admin or its owner. */
 export async function addUpdate(projectId: number, input: z.infer<typeof projectUpdateInput>, actor: SessionUser) {
-  await projectAccess(projectId, actor, input.kind === "decision" ? "edit" : "view");
-  return one(await db.insert(projectUpdates).values({ projectId, ...input, userId: actor.id, userName: actor.name }).returning());
+  const project = await projectAccess(projectId, actor, input.kind === "decision" ? "edit" : "view");
+  const row = one(await db.insert(projectUpdates).values({ projectId, ...input, userId: actor.id, userName: actor.name }).returning());
+  await bell(await onProject(projectId, project.ownerId), input.kind === "decision" ? "project_decision" : "project_update", {
+    actor,
+    link: `/projects/${projectId}`,
+    params: { project: project.name, text: input.body.length > 120 ? `${input.body.slice(0, 117)}…` : input.body },
+  });
+  return row;
 }
 
 /** Its writer, an Admin or the project's owner takes an update back. */

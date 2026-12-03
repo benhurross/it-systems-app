@@ -3210,5 +3210,34 @@
         "generic": "تعذّر حفظ الصورة. حاول مرة أخرى."
       }
     }
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "bell": "الإشعارات، {count, plural, =0 {لا جديد} one {# غير مقروء} other {# غير مقروءة}}",
+    "markAll": "تحديد الكل كمقروء",
+    "empty": "لا جديد. ما يحدث لتذاكرك ومهامك ومشاريعك يظهر هنا.",
+    "unread": "غير مقروء",
+    "someone": "شخص ما",
+    "kinds": {
+      "ticket_new": "فتح {actor} التذكرة {ref}: {title}",
+      "ticket_assigned": "أسند {actor} إليك {ref}: {title}",
+      "ticket_resolved": "حلّ {actor} طلبك {ref}: {title}",
+      "ticket_reply": "ردّ {actor} على {ref}: {title}",
+      "task_assigned": "أعطاك {actor} مهمة: {title}",
+      "task_returned": "أعاد {actor} المهمة {title} لمزيد من العمل",
+      "task_done": "أنهى {actor} المهمة {title}",
+      "task_confirmed": "أكّد {actor} إنجاز {title}",
+      "task_comment": "علّق {actor} على {title}",
+      "task_due": "موعد {title} هو {due}",
+      "task_overdue": "تأخرت {title} (كان موعدها {due})",
+      "project_owner": "جعلك {actor} مالك المشروع {project}",
+      "project_changed": "غيّر {actor} {field} المشروع {project} إلى {value}",
+      "project_update": "نشر {actor} تحديثًا على {project}",
+      "project_decision": "سجّل {actor} قرارًا في {project}"
+    },
+    "fields": {
+      "status": "حالة",
+      "health": "سلامة"
+    }
   }
 }

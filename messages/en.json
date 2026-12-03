@@ -3210,5 +3210,34 @@
         "generic": "The photo could not be saved. Try again."
       }
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications, {count, plural, =0 {none unread} one {# unread} other {# unread}}",
+    "markAll": "Mark all as read",
+    "empty": "Nothing new. What happens to your tickets, tasks and projects shows here.",
+    "unread": "Unread",
+    "someone": "Someone",
+    "kinds": {
+      "ticket_new": "{actor} opened {ref}: {title}",
+      "ticket_assigned": "{actor} assigned {ref} to you: {title}",
+      "ticket_resolved": "{actor} resolved your request {ref}: {title}",
+      "ticket_reply": "{actor} replied on {ref}: {title}",
+      "task_assigned": "{actor} gave you a task: {title}",
+      "task_returned": "{actor} sent back {title} for more work",
+      "task_done": "{actor} marked {title} as done",
+      "task_confirmed": "{actor} confirmed {title} is done",
+      "task_comment": "{actor} commented on {title}",
+      "task_due": "{title} is due {due}",
+      "task_overdue": "{title} is overdue (was due {due})",
+      "project_owner": "{actor} made you the owner of {project}",
+      "project_changed": "{actor} changed the {field} of {project} to {value}",
+      "project_update": "{actor} posted an update on {project}",
+      "project_decision": "{actor} recorded a decision on {project}"
+    },
+    "fields": {
+      "status": "status",
+      "health": "health"
+    }
   }
 }

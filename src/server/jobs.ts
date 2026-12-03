@@ -1,4 +1,5 @@
 import { deliverPending, pruneOutbox } from "./mail/outbox";
+import { pruneNotifications } from "./services/notifications";
 import { autoCloseResolved } from "./services/respond";
 import { remindDueTasks } from "./services/team";
 import { failureLog } from "./loop-errors";
@@ -24,6 +25,7 @@ export function startJobs() {
       if (Date.now() - lastPrune >= DAY_MS) {
         lastPrune = Date.now();
         await pruneOutbox();
+        await pruneNotifications(new Date());
       }
       log.succeeded();
     } catch (error) {

@@ -36,6 +36,7 @@ import type {
   WorkstationResult,
   MonitorMethod,
   Priority,
+  NotificationKind,
   ProjectHealth,
   ProjectItemKind,
   ProjectPriority,
@@ -1179,4 +1180,30 @@ export const teamPlans = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index().on(t.userId), index().on(t.startDate)],
+);
+
+/**
+ * What happened that a person should know of, shown under the bell in the top bar: a ticket given
+ * to them or resolved, a task given, sent back, done or due, a project they are on changed or
+ * updated. Its words are written when shown, in the reader's language, from its kind and details.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text().$type<NotificationKind>().notNull(),
+    /** Who did it, for their photo and name; null when it was the system (a reminder, say). */
+    actorId: text().references(() => users.id, { onDelete: "set null" }),
+    actorName: text(),
+    /** What the words need: a reference, a title, a project, a status. */
+    params: jsonb().$type<Record<string, string | number>>().notNull().default({}),
+    /** Where it leads, without the language: /tickets/12, /my-work?task=3. */
+    link: text().notNull(),
+    readAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.createdAt)],
 );
