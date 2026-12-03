@@ -381,9 +381,9 @@ function SummaryTiles({ project, onOpen }: { project: ProjectDetail; onOpen: (pa
         </span>
       </Tile>
       <Tile icon={Users} label={t("people")} onOpen={() => onOpen("people")} data-tile="people">
-        <span className="flex items-center gap-2">
-          <span className="flex -space-x-1.5 rtl:space-x-reverse">
-            {people.slice(0, 4).map((p, i) => (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="flex shrink-0 -space-x-1.5 rtl:space-x-reverse">
+            {people.slice(0, 3).map((p, i) => (
               <span key={i} className="rounded-full ring-2 ring-card">
                 <PersonAvatar name={p.name} userId={p.userId} employeeId={p.employeeId} size="md" />
               </span>
