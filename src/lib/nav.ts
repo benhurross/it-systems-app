@@ -1,5 +1,6 @@
 import {
   Activity,
+  Globe,
   AppWindow,
   BookOpen,
   ClipboardCheck,
@@ -38,6 +39,7 @@ export type NavItem = {
     | "cmdb"
     | "software"
     | "network"
+    | "website"
     | "projects"
     | "finance"
     | "risk"
@@ -91,6 +93,7 @@ export const NAV: NavGroup[] = [
       { key: "cmdb", href: "/cmdb", icon: Network },
       { key: "software", href: "/software", icon: AppWindow },
       { key: "network", href: "/network", icon: Activity },
+      { key: "website", href: "/website", icon: Globe },
     ],
   },
   {

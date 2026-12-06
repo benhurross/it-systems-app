@@ -38,6 +38,7 @@ export const IT = [
   "/software/:license",
   "/network",
   "/network/status",
+  "/website",
   "/network/daily",
   "/network/floor-plan",
   "/projects",

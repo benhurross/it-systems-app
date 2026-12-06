@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import { DEFAULT_MONITOR_SETTINGS } from "@/lib/monitor";
-import { labelPrinterSettings, monitorSettings, organisationSettings, slaSettings, ticketSettings, toolSettings } from "@/lib/schemas";
+import { labelPrinterSettings, monitorSettings, organisationSettings, siteWatchSettings, slaSettings, ticketSettings, toolSettings } from "@/lib/schemas";
+import { DEFAULT_BAD_WORDS } from "@/lib/site-watch";
 import { DEFAULT_SLA } from "@/lib/sla";
 import { DEFAULT_TEAM_SETTINGS, teamSettings } from "@/lib/team";
 import { DEFAULT_SECURITY, securitySettings } from "@/lib/security";
@@ -12,6 +13,8 @@ import { settings } from "./db/schema";
 const SETTINGS = {
   sla: { schema: slaSettings, defaults: DEFAULT_SLA },
   monitoring: { schema: monitorSettings, defaults: DEFAULT_MONITOR_SETTINGS },
+  // Website watch: checked every 5 minutes for words that should never be on a company site.
+  siteWatch: { schema: siteWatchSettings, defaults: { enabled: true, intervalMinutes: 5, badWords: DEFAULT_BAD_WORDS } },
   organisation: { schema: organisationSettings, defaults: { name: "AP Plus", fiscalYearStartMonth: 1 } },
   tickets: { schema: ticketSettings, defaults: { autoCloseDays: 3 } },
   tools: { schema: toolSettings, defaults: {} },

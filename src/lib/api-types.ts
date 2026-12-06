@@ -17,6 +17,7 @@ import type * as kpis from "@/server/services/kpis";
 import type * as licenses from "@/server/services/licenses";
 import type * as lookups from "@/server/services/lookups";
 import type * as me from "@/server/services/me";
+import type * as siteWatch from "@/server/services/site-watch";
 import type * as mailConfig from "@/server/mail/config";
 import type * as outbox from "@/server/mail/outbox";
 import type * as monitoring from "@/server/services/monitoring";
@@ -77,6 +78,9 @@ export type Vulnerability = Item<typeof risk.listVulnerabilities>;
 export type NetworkStatus = Result<typeof monitoring.networkStatus>;
 export type Device = NetworkStatus["devices"][number];
 export type Alert = Item<typeof monitoring.listAlerts>;
+export type WatchedPage = Item<typeof siteWatch.listPages>;
+export type SiteAlert = WatchedPage["alerts"][number];
+export type PageSnapshot = Result<typeof siteWatch.snapshot>;
 export type DailyChecklist = {
   date: string;
   items: Item<typeof dailyChecks.dailyChecklist>[];

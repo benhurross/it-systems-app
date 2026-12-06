@@ -107,7 +107,8 @@
     "home": "My dashboard",
     "tools": "Tools",
     "team": "Team Management",
-    "myWork": "My work"
+    "myWork": "My work",
+    "website": "Website"
   },
   "auth": {
     "title": "Sign in",
@@ -493,7 +494,8 @@
       "team_due": "Team task due",
       "team_returned": "Team task sent back",
       "device_down": "Device down",
-      "device_up": "Device back up"
+      "device_up": "Device back up",
+      "site_alert": "Website alert"
     },
     "attachmentKind": {
       "invoice": "Invoice",
@@ -2226,6 +2228,14 @@
       "ping": "Ping",
       "tcp": "TCP port {port}",
       "open": "Open network status"
+    },
+    "site": {
+      "subject": "Website alert: {name}: {what}",
+      "subjectAgain": "Still open: {name}: {what}",
+      "heading": "Something is wrong with {name}",
+      "body": "Website watch found this at {time} on {url}.",
+      "open": "Open website watch",
+      "note": "You will be reminded every hour until someone acknowledges the alert."
     }
   },
   "respond": {
@@ -3243,11 +3253,123 @@
       "project_owner": "{actor} made you the owner of {project}",
       "project_changed": "{actor} changed the {field} of {project} to {value}",
       "project_update": "{actor} posted an update on {project}",
-      "project_decision": "{actor} recorded a decision on {project}"
+      "project_decision": "{actor} recorded a decision on {project}",
+      "site_alert": "Website alert on {page}: {finding}"
     },
     "fields": {
       "status": "status",
       "health": "health"
     }
+  },
+  "website": {
+    "title": "Website watch",
+    "intro": "Each page here is fetched every few minutes as a computer, a phone, Google and a visitor from a Google search, and compared with the copy you approved. If it is down, sends visitors elsewhere, shows words or code that do not belong, or changes, the Admins and IT Admins are told at once by the bell and email.",
+    "addPage": "Add page",
+    "editPage": "Change page",
+    "settings": "Settings",
+    "name": "Name",
+    "nameHint": "What to call it, such as Home page.",
+    "url": "Address",
+    "urlHint": "The full address, starting with https://",
+    "urlChangeHint": "A new address is a new page: it will need approving again.",
+    "enabled": "Watch this page",
+    "saved": "Page saved.",
+    "deleteDetail": "Its checks, saved copies and alerts go with it.",
+    "none": "No pages watched yet",
+    "noneHint": "Add your website's home page to start watching it.",
+    "checkNow": "Check now",
+    "checking": "Checking…",
+    "checked": "Checked: {status}.",
+    "approve": "Approve as the new normal",
+    "approved": "Approved. Changes from this copy will be alerted.",
+    "approveFirst": "Check that the page looks right, then approve it. Until then, only its being down, redirects, bad words and what Google sees are checked.",
+    "pageActions": "Actions for {name}",
+    "lastChecked": "Last checked",
+    "notYet": "Not yet",
+    "loadTime": "Load time",
+    "seconds": "{s} s",
+    "certificate": "Certificate",
+    "validUntil": "Valid until {date}",
+    "approvedCopy": "Approved copy",
+    "approvedBy": "By {name}, {date}",
+    "notApproved": "Not approved yet",
+    "strip": "Last 24 hours: {checks} checks, {bad} with a problem",
+    "last24": "Last 24 hours",
+    "alerts": "Alerts",
+    "noAlerts": "Nothing wrong.",
+    "resolved": "{count, plural, one {# resolved alert} other {# resolved alerts}} in the last 30 days",
+    "opened": "Opened {time}",
+    "acknowledgedBy": "acknowledged by {name}",
+    "resolvedAt": "resolved {time}",
+    "details": "Details",
+    "acknowledge": "Acknowledge",
+    "acknowledged": "Acknowledged: no more reminders for this alert.",
+    "openTicket": "Open a ticket",
+    "viewTicket": "View ticket",
+    "savedCopy": "Saved copy",
+    "savedAt": "As found at {time}, at {url}",
+    "loading": "Loading…",
+    "text": "Text on the page",
+    "html": "HTML (shown as text, never run)",
+    "added": "Added",
+    "removed": "Removed",
+    "before": "Before",
+    "after": "After",
+    "chain": "Where it went",
+    "pageTitle": "Page title",
+    "pageDescription": "Description for search engines",
+    "newLinks": "New links to other websites",
+    "sentTo": "sent to {to}",
+    "settingsSaved": "Settings saved.",
+    "watchOn": "Watch the website",
+    "interval": "Check every (minutes)",
+    "intervalHint": "5 minutes catches a hacked page quickly and costs the server almost nothing.",
+    "badWords": "Words that must never be on the site",
+    "badWordsHint": "One per line, in any language. One of them on a page is a critical alert.",
+    "status": {
+      "new": "Not approved yet",
+      "ok": "OK",
+      "changed": "Changed",
+      "alert": "Alert",
+      "down": "Down",
+      "paused": "Paused"
+    },
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "views": {
+      "desktop": "A computer",
+      "phone": "A phone",
+      "googlebot": "Google",
+      "search": "A visitor from Google"
+    },
+    "findings": {
+      "offsite_redirect": "Sends visitors to another website",
+      "bad_words": "Words that do not belong",
+      "cloaking": "Google or phones see something else",
+      "unreachable": "Down",
+      "foreign_code": "New code from another website",
+      "dns_changed": "The domain points somewhere new",
+      "content_changed": "The page changed",
+      "cert_changed": "New certificate",
+      "cert_expiring": "Certificate expiring"
+    },
+    "summary": {
+      "offsite_redirect": "Visitors end up on {to}.",
+      "bad_words": "Found on the page: {words}.",
+      "cloaking": "{views} saw something an office computer did not: {what}.",
+      "unreachable": "The page could not be reached ({error}).",
+      "unreachableStatus": "The page answered with error {status}.",
+      "foreign_code": "New code is loaded from: {hosts}.",
+      "content_changed": "{added, plural, one {# line} other {# lines}} added and {removed} removed since the approved copy. If you changed the site, approve it.",
+      "cert_changed": "The certificate changed from {before} to {after}. If your host just renewed it, approve it.",
+      "cert_expiring": "The certificate expires in {days} days.",
+      "dns_changed": "The domain pointed to {before} and now points to {after}.",
+      "hidden_code": "The page's own code now hides what it does ({tricks})."
+    },
+    "wordLines": "Lines with these words"
   }
 }

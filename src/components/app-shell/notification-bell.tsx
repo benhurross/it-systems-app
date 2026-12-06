@@ -48,6 +48,7 @@ export function NotificationBell() {
       p.value = health ? t(`projects.health.${p.value}` as never) : t(`enums.projectStatus.${p.value}` as never);
       p.field = t(health ? "notifications.fields.health" : "notifications.fields.status");
     }
+    if (n.kind === "site_alert") p.finding = t(`website.findings.${p.finding}` as never);
     if (n.kind === "task_due" || n.kind === "task_overdue") p.due = p.due ? format.date(String(p.due)) : "";
     return t(`notifications.kinds.${n.kind}`, p);
   };

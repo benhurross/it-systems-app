@@ -1,5 +1,6 @@
 import { createTranslator } from "next-intl";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { describeFinding, type SiteFinding, type SiteSeverity } from "@/lib/site-watch";
 import ar from "../../../messages/ar.json";
 import en from "../../../messages/en.json";
 
@@ -218,4 +219,23 @@ export function deviceEmail(kind: "down" | "up", p: { device: DeviceFacts; at: D
       buttons: [{ label: t("email.device.open"), href: p.open(locale), primary: true }],
     };
   });
+}
+
+/** Something is wrong with a watched web page: what, how serious, and the way to the website page. */
+export function siteEmail(p: {
+  page: { name: string; url: string };
+  findings: { kind: SiteFinding; severity: SiteSeverity; details: Record<string, unknown> }[];
+  at: Date;
+  again: boolean;
+  open: (locale: Locale) => string;
+}) {
+  const top = p.findings.find((f) => f.severity === "critical") ?? p.findings.find((f) => f.severity === "high") ?? p.findings[0];
+  return bilingual((t, locale) => ({
+    subject: t(p.again ? "email.site.subjectAgain" : "email.site.subject", { name: p.page.name, what: t(`website.findings.${top.kind}`) }),
+    heading: t("email.site.heading", { name: p.page.name }),
+    paragraphs: [t("email.site.body", { time: formatDateTime(p.at, locale), url: p.page.url })],
+    details: p.findings.map((f) => [`${t(`website.severity.${f.severity}`)}: ${t(`website.findings.${f.kind}`)}`, describeFinding(t, f.kind, f.details)] as [string, string]),
+    buttons: [{ label: t("email.site.open"), href: p.open(locale), primary: true }],
+    note: t("email.site.note"),
+  }));
 }

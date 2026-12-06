@@ -239,6 +239,13 @@
       "when": 1796283241711,
       "tag": "0033_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796538328130,
+      "tag": "0034_website_watch",
+      "breakpoints": true
     }
   ]
 }

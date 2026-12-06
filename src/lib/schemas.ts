@@ -443,6 +443,20 @@ export const respondInput = z.discriminatedUnion("answer", [
   z.object({ answer: z.literal("not_fixed"), reason: body }),
 ]);
 
+/** Website watch: on or off, how often each page is checked, and the words that should never be on it. */
+export const siteWatchSettings = z.object({
+  enabled: z.boolean(),
+  intervalMinutes: z.number().int().min(1).max(1440),
+  badWords: z.array(z.string().trim().min(2).max(60)).max(200),
+});
+
+/** A page to watch: a name, and its full address. */
+export const watchedPageInput = z.object({
+  name: z.string().trim().min(1, "Required").max(120),
+  url: z.url({ protocol: /^https?$/, error: "Enter a full address, such as https://example.com" }).trim().max(2000),
+  enabled: z.boolean().default(true),
+});
+
 export const monitorSettings = z.object({
   enabled: z.boolean(),
   intervalSeconds: z.number().int().min(15).max(3600),

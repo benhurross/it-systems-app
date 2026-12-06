@@ -61,6 +61,7 @@ import type { AssetSpecs } from "@/lib/asset-specs";
 import type { KpiFilter } from "@/lib/kpi-register";
 import type { LayerRole } from "@/lib/svg-plan";
 import type { PlanKind, Requester, TaskEventKind, TaskPriority, TaskStatus as TeamTaskStatus } from "@/lib/team";
+import type { PageFingerprint, SiteFinding, SiteSeverity } from "@/lib/site-watch";
 import type { ToolAccessState, ToolKey } from "@/lib/tools";
 
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
@@ -1206,4 +1207,89 @@ export const notifications = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.userId, t.createdAt)],
+);
+
+/** What a watched page is approved to look like: the page, its certificate and its addresses. */
+export type SiteBaseline = { page: PageFingerprint; cert: { fingerprint: string; issuer: string } | null; addresses: string[] };
+
+/**
+ * A web page IT watches for being hacked: fetched every few minutes as a computer, a phone, Google
+ * and a search visitor, and compared with the copy IT approved.
+ */
+export const watchedPages = pgTable("watched_pages", {
+  id: id(),
+  name: text().notNull(),
+  url: text().notNull(),
+  enabled: boolean().notNull().default(true),
+  /** new: not approved yet; ok; changed: differs from the approved copy; alert: something wrong; down. */
+  status: text().$type<"new" | "ok" | "changed" | "alert" | "down">().notNull().default("new"),
+  failures: integer().notNull().default(0),
+  checkedAt: timestamp({ withTimezone: true }),
+  latencyMs: integer(),
+  httpStatus: integer(),
+  finalUrl: text(),
+  certValidTo: timestamp({ withTimezone: true }),
+  certIssuer: text(),
+  certFingerprint: text(),
+  addresses: jsonb().$type<string[]>().notNull().default([]),
+  baseline: jsonb().$type<SiteBaseline>(),
+  baselineAt: timestamp({ withTimezone: true }),
+  baselineByName: text(),
+  createdAt: createdAt(),
+});
+
+/** Each check of a watched page: whether it answered, how fast, and what was wrong. */
+export const pageChecks = pgTable(
+  "page_checks",
+  {
+    id: id(),
+    pageId: integer()
+      .notNull()
+      .references(() => watchedPages.id, { onDelete: "cascade" }),
+    checkedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    httpStatus: integer(),
+    latencyMs: integer(),
+    findings: jsonb().$type<SiteFinding[]>().notNull().default([]),
+  },
+  (t) => [index().on(t.pageId, t.checkedAt)],
+);
+
+/** A copy of a watched page, kept each time what it shows changes. */
+export const pageSnapshots = pgTable(
+  "page_snapshots",
+  {
+    id: id(),
+    pageId: integer()
+      .notNull()
+      .references(() => watchedPages.id, { onDelete: "cascade" }),
+    takenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    html: text().notNull(),
+    page: jsonb().$type<PageFingerprint>().notNull(),
+  },
+  (t) => [index().on(t.pageId, t.takenAt)],
+);
+
+/** Something wrong with a watched page; open until it is gone, told again each hour until acknowledged. */
+export const siteAlerts = pgTable(
+  "site_alerts",
+  {
+    id: id(),
+    pageId: integer()
+      .notNull()
+      .references(() => watchedPages.id, { onDelete: "cascade" }),
+    kind: text().$type<SiteFinding>().notNull(),
+    severity: text().$type<SiteSeverity>().notNull(),
+    status: text().$type<"open" | "acknowledged" | "resolved">().notNull().default("open"),
+    details: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    snapshotId: integer().references(() => pageSnapshots.id, { onDelete: "set null" }),
+    openedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    notifiedAt: timestamp({ withTimezone: true }),
+    acknowledgedBy: text().references(() => users.id, { onDelete: "set null" }),
+    acknowledgedByName: text(),
+    acknowledgedAt: timestamp({ withTimezone: true }),
+    resolvedAt: timestamp({ withTimezone: true }),
+    ticketId: integer().references(() => tickets.id, { onDelete: "set null" }),
+  },
+  (t) => [index().on(t.pageId, t.status)],
 );

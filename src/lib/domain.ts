@@ -59,6 +59,7 @@ export const NOTIFICATION_KINDS = [
   "project_changed",
   "project_update",
   "project_decision",
+  "site_alert",
 ] as const;
 export const TASK_STATUSES = ["todo", "in_progress", "done"] as const;
 
@@ -131,7 +132,7 @@ export const DAILY_CHECKS = [
   "printers",
 ] as const;
 
-export const EMAIL_KINDS = ["test", "resolution", "new_request", "assigned", "team_assigned", "team_done", "team_due", "team_returned", "device_down", "device_up"] as const;
+export const EMAIL_KINDS = ["test", "resolution", "new_request", "assigned", "team_assigned", "team_done", "team_due", "team_returned", "device_down", "device_up", "site_alert"] as const;
 /** Team Management's emails: shown in the outbox to Admins only, for the team's work is watched unseen. */
 export const TEAM_EMAIL_KINDS = ["team_assigned", "team_done", "team_due", "team_returned"] as const;
 /** held: kept in the outbox because sending is off; sending: claimed by a delivery run. */
