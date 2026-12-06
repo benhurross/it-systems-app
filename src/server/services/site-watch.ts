@@ -1,4 +1,5 @@
-import { lookup } from "node:dns/promises";
+import { lookup, resolveNs } from "node:dns/promises";
+import { isIP } from "node:net";
 import { connect } from "node:tls";
 import { and, desc, eq, gte, inArray, isNull, lt, ne, or } from "drizzle-orm";
 import { isPlaceholderEmail } from "@/lib/people";
@@ -112,6 +113,25 @@ function certificateOf(url: string): Promise<CheckInput["cert"]> {
   });
 }
 
+/**
+ * The name servers answering for the page's domain: asked of the host, then of each parent in turn,
+ * for www.example.com has none of its own. Empty for an address given as an IP, or when none answer.
+ */
+async function nameServersOf(url: string) {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+  if (isIP(host)) return [];
+  const labels = host.split(".");
+  for (let i = 0; i < labels.length - 1; i++) {
+    try {
+      const found = await resolveNs(labels.slice(i).join("."));
+      if (found.length) return [...new Set(found.map((n) => n.toLowerCase().replace(/\.$/, "")))].sort();
+    } catch {
+      // No name servers here: try the parent.
+    }
+  }
+  return [];
+}
+
 async function addressesOf(url: string) {
   try {
     return (await lookup(new URL(url).hostname, { all: true })).map((a) => a.address).sort();
@@ -123,13 +143,19 @@ async function addressesOf(url: string) {
 /** Checks one page now: fetched four ways, compared, recorded; new alerts are told at once. */
 export async function checkPage(page: Page, now = new Date()) {
   const settings = await getSetting("siteWatch");
-  const [fetched, cert, addresses] = await Promise.all([
+  const [fetched, cert, addresses, nameServers] = await Promise.all([
     Promise.all(SITE_VIEWS.map(async (view) => [view, await fetchView(page.url, view)] as const)),
     certificateOf(page.url),
     addressesOf(page.url),
+    nameServersOf(page.url),
   ]);
+  // A copy approved before name servers were kept takes the ones it has now.
+  if (page.baseline && !page.baseline.nameServers?.length && nameServers.length) {
+    page = { ...page, baseline: { ...page.baseline, nameServers } };
+    await db.update(watchedPages).set({ baseline: page.baseline }).where(eq(watchedPages.id, page.id));
+  }
   const views = Object.fromEntries(fetched) as Record<SiteView, Fetched>;
-  const findings = assess({ url: page.url, views, cert, addresses, baseline: page.baseline, badWords: settings.badWords, now });
+  const findings = assess({ url: page.url, views, cert, nameServers, baseline: page.baseline, badWords: settings.badWords, now });
   const desktop = views.desktop;
   const reached = !("error" in desktop) && desktop.page.status < 400;
   const failures = reached ? 0 : page.failures + 1;
@@ -161,6 +187,7 @@ export async function checkPage(page: Page, now = new Date()) {
       finalUrl: "error" in desktop ? null : desktop.page.finalUrl,
       ...(cert ? { certValidTo: new Date(cert.validTo), certIssuer: cert.issuer, certFingerprint: cert.fingerprint } : {}),
       ...(addresses.length ? { addresses } : {}),
+      ...(nameServers.length ? { nameServers } : {}),
     })
     .where(eq(watchedPages.id, page.id))
     .returning();
@@ -342,7 +369,7 @@ const APPROVABLE: SiteFinding[] = ["content_changed", "foreign_code", "cert_chan
 
 /**
  * The page as last seen becomes the approved copy: what it says and loads, its certificate and its
- * addresses. Alerts about differences from the old copy close; then it is checked again at once.
+ * domain's name servers. Alerts about differences from the old copy close; then it is checked again at once.
  */
 export async function approvePage(id: number, actor: Actor) {
   const page = one(await db.select().from(watchedPages).where(eq(watchedPages.id, id)));
@@ -351,7 +378,7 @@ export async function approvePage(id: number, actor: Actor) {
   const baseline: SiteBaseline = {
     page: latest.page,
     cert: page.certFingerprint ? { fingerprint: page.certFingerprint, issuer: page.certIssuer ?? "" } : null,
-    addresses: [...new Set([...(page.baseline?.addresses ?? []), ...page.addresses])].sort(),
+    nameServers: page.nameServers,
   };
   const now = new Date();
   await db.update(watchedPages).set({ baseline, baselineAt: now, baselineByName: actor.name }).where(eq(watchedPages.id, id));

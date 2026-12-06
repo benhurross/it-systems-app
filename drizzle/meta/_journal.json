@@ -246,6 +246,13 @@
       "when": 1796538328130,
       "tag": "0034_website_watch",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796556004823,
+      "tag": "0035_watched_page_name_servers",
+      "breakpoints": true
     }
   ]
 }

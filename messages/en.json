@@ -3352,7 +3352,7 @@
       "cloaking": "Google or phones see something else",
       "unreachable": "Down",
       "foreign_code": "New code from another website",
-      "dns_changed": "The domain points somewhere new",
+      "dns_changed": "The domain was moved to new name servers",
       "content_changed": "The page changed",
       "cert_changed": "New certificate",
       "cert_expiring": "Certificate expiring"
@@ -3367,7 +3367,7 @@
       "content_changed": "{added, plural, one {# line} other {# lines}} added and {removed} removed since the approved copy. If you changed the site, approve it.",
       "cert_changed": "The certificate changed from {before} to {after}. If your host just renewed it, approve it.",
       "cert_expiring": "The certificate expires in {days} days.",
-      "dns_changed": "The domain pointed to {before} and now points to {after}.",
+      "dns_changed": "The domain's name servers changed from {before} to {after}. Unless you moved the domain yourself, someone may have taken control of it.",
       "hidden_code": "The page's own code now hides what it does ({tricks})."
     },
     "wordLines": "Lines with these words"

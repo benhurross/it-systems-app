@@ -43,6 +43,28 @@ describe("reading a page", () => {
     expect(sameSite("northwind-casino.test", "northwind.test")).toBe(false);
   });
 
+  it("lets a site behind a delivery network move between addresses, but alerts when its name servers change", () => {
+    const page = fingerprint(HOME, "https://northwind.test/", 200);
+    const input = (nameServers: string[]) => ({
+      url: "https://northwind.test/",
+      views: { desktop: { page, chain: ["https://northwind.test/"] } },
+      cert: null,
+      nameServers,
+      baseline: { page, cert: null, nameServers: ["ns-1.awsdns-01.org", "ns-2.awsdns-02.com"] },
+      badWords: DEFAULT_BAD_WORDS,
+      now: NOW,
+    });
+    // CloudFront hands out new addresses all the time; the name servers stay.
+    expect(assess(input(["ns-1.awsdns-01.org", "ns-2.awsdns-02.com"]))).toEqual([]);
+    expect(assess(input(["ns-2.awsdns-02.com", "ns-3.awsdns-03.net"]))).toEqual([]);
+    // Moved to someone else's name servers: the domain was taken.
+    expect(assess(input(["ns1.parked.example", "ns2.parked.example"]))).toEqual([
+      { kind: "dns_changed", details: { before: ["ns-1.awsdns-01.org", "ns-2.awsdns-02.com"], after: ["ns1.parked.example", "ns2.parked.example"] } },
+    ]);
+    // Not known (an address given as an IP, or no answer): nothing said.
+    expect(assess(input([]))).toEqual([]);
+  });
+
   it("calls a page that tells Google something else cloaked, and an old certificate expiring", () => {
     const page = fingerprint(HOME, "https://northwind.test/", 200);
     const spam = fingerprint(HOME.replace("Moving goods", "Judi slot gacor"), "https://northwind.test/", 200);
@@ -50,7 +72,7 @@ describe("reading a page", () => {
       url: "https://northwind.test/",
       views: { desktop: { page, chain: ["https://northwind.test/"] }, googlebot: { page: spam, chain: [] }, phone: { page: { ...page, finalUrl: "https://bad.test/" }, chain: [] } },
       cert: { fingerprint: "AA", issuer: "Test CA", validTo: new Date(NOW.getTime() + 5 * 86_400_000).toISOString() },
-      addresses: [],
+      nameServers: [],
       baseline: null,
       badWords: DEFAULT_BAD_WORDS,
       now: NOW,

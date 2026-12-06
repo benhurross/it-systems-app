@@ -1209,8 +1209,8 @@ export const notifications = pgTable(
   (t) => [index().on(t.userId, t.createdAt)],
 );
 
-/** What a watched page is approved to look like: the page, its certificate and its addresses. */
-export type SiteBaseline = { page: PageFingerprint; cert: { fingerprint: string; issuer: string } | null; addresses: string[] };
+/** What a watched page is approved to look like: the page, its certificate and its domain's name servers. */
+export type SiteBaseline = { page: PageFingerprint; cert: { fingerprint: string; issuer: string } | null; nameServers?: string[]; addresses?: string[] };
 
 /**
  * A web page IT watches for being hacked: fetched every few minutes as a computer, a phone, Google
@@ -1232,6 +1232,7 @@ export const watchedPages = pgTable("watched_pages", {
   certIssuer: text(),
   certFingerprint: text(),
   addresses: jsonb().$type<string[]>().notNull().default([]),
+  nameServers: jsonb().$type<string[]>().notNull().default([]),
   baseline: jsonb().$type<SiteBaseline>(),
   baselineAt: timestamp({ withTimezone: true }),
   baselineByName: text(),

@@ -215,9 +215,10 @@ export type CheckInput = {
   /** Each view as fetched, or why it could not be. */
   views: Partial<Record<SiteView, { page: PageFingerprint; chain: string[] } | { error: string }>>;
   cert: { fingerprint: string; issuer: string; validTo: string } | null;
-  addresses: string[];
+  /** The name servers answering for the site's domain. */
+  nameServers: string[];
   /** The copy IT approved; null before the first approval. */
-  baseline: { page: PageFingerprint; cert: { fingerprint: string; issuer: string } | null; addresses: string[] } | null;
+  baseline: { page: PageFingerprint; cert: { fingerprint: string; issuer: string } | null; nameServers?: string[] } | null;
   badWords: string[];
   now: Date;
 };
@@ -284,9 +285,11 @@ export function assess(input: CheckInput): Finding[] {
   if (input.cert && base.cert && input.cert.fingerprint !== base.cert.fingerprint) {
     found.push({ kind: "cert_changed", details: { before: base.cert.issuer, after: input.cert.issuer, validTo: input.cert.validTo } });
   }
-  // A site behind a CDN moves between a few addresses; only a wholly new set is a change.
-  if (input.addresses.length && base.addresses.length && !input.addresses.some((a) => base.addresses.includes(a))) {
-    found.push({ kind: "dns_changed", details: { before: base.addresses, after: input.addresses } });
+  // The domain taken over: its name servers replaced. Its addresses are not compared, for a site
+  // behind a delivery network (CloudFront, Cloudflare) moves between many addresses all the time.
+  const before = base.nameServers ?? [];
+  if (before.length && input.nameServers.length && !input.nameServers.some((n) => before.includes(n))) {
+    found.push({ kind: "dns_changed", details: { before, after: input.nameServers } });
   }
   return found;
 }

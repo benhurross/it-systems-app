@@ -1,0 +1,1 @@
+ALTER TABLE "watched_pages" ADD COLUMN "name_servers" jsonb DEFAULT '[]'::jsonb NOT NULL;
