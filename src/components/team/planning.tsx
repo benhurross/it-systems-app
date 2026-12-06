@@ -18,7 +18,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useApi } from "@/hooks/use-api";
 import { useFormat } from "@/hooks/use-format";
 import type { TeamAssignee, TeamPlan, TeamTask } from "@/lib/api-types";
-import { addDays, isoDate } from "@/lib/dates";
+import { addDays, dayOfWeek, isoDate, isWeekend } from "@/lib/dates";
 import { formatWith } from "@/lib/format";
 import { AWAY_KINDS, type PlanKind } from "@/lib/team";
 import { cn } from "@/lib/utils";
@@ -32,11 +32,10 @@ export const PLAN_TONE: Record<PlanKind, Tone> = {
   out_of_office: "danger",
   other: "neutral",
 };
-const dayOfWeek = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
 /** The Sunday a week starts on, as the working week does here. */
 export const weekStart = (iso: string) => addDays(iso, -dayOfWeek(iso));
 /** Friday and Saturday: the weekend. */
-const weekend = (iso: string) => dayOfWeek(iso) === 5 || dayOfWeek(iso) === 6;
+const weekend = isWeekend;
 const covers = (p: { startDate: string; endDate: string }, day: string) =>
   p.startDate <= day && p.endDate >= day;
 

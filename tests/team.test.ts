@@ -161,7 +161,7 @@ describe("team emails", () => {
     expect((await emailsTo("admin@applus.test")).length - before.boss).toBe(1);
   });
 
-  it("remind of tasks due tomorrow and overdue, once a day, from 7 in the morning", async () => {
+  it("remind of tasks due by the next working day and overdue, once a working day, from 7 in the morning", async () => {
     const tomorrow = await team.createTask(newTask({ title: "Due tomorrow", dueDate: "2026-11-11" }), manager);
     const late = await team.createTask(newTask({ title: "Late one", dueDate: "2026-11-01" }), manager);
     const later = await team.createTask(newTask({ title: "Next month", dueDate: "2026-12-15" }), manager);
@@ -179,6 +179,16 @@ describe("team emails", () => {
     expect((await team.getTask(tomorrow.id, manager)).remindedOn).toBe("2026-11-10");
     expect((await team.getTask(late.id, manager)).remindedOn).toBe("2026-11-10");
     expect((await team.getTask(later.id, manager)).remindedOn).toBeNull();
+
+    // The weekend is Friday and Saturday: on Thursday, a task due on Sunday is the next working day's.
+    await team.createTask(newTask({ title: "Due Sunday", dueDate: "2026-11-15" }), manager);
+    await team.remindDueTasks(new Date("2026-11-12T05:00:00Z"));
+    const thursday = await db.select().from(s.emails).where(eq(s.emails.kind, "team_due"));
+    expect(thursday.filter((e) => e.subject.includes("Due Sunday")).length).toBe(2);
+    // Nobody is reminded on Friday or Saturday, not even of what is overdue; Sunday they are again.
+    expect(await team.remindDueTasks(new Date("2026-11-13T05:00:00Z"))).toBe(0);
+    expect(await team.remindDueTasks(new Date("2026-11-14T05:00:00Z"))).toBe(0);
+    expect(await team.remindDueTasks(new Date("2026-11-15T05:00:00Z"))).toBeGreaterThan(0);
   });
 
   it("are not sent when the Admins turn them off", async () => {

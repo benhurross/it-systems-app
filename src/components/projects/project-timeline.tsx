@@ -13,6 +13,7 @@ import { useApiMutation } from "@/hooks/use-api";
 import { useFormat } from "@/hooks/use-format";
 import { api } from "@/lib/api";
 import type { ProjectDetail, ProjectPhase } from "@/lib/api-types";
+import { workdaysIn } from "@/lib/dates";
 import { formatWith } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,22 @@ function place(range: Range, start: string | null, end: string | null) {
   const left = ((Math.min(a, b) - range.from) / DAY_MS / range.days) * 100;
   const width = ((Math.abs(b - a) / DAY_MS + 1) / range.days) * 100;
   return { left: `${left}%`, width: `${Math.max(width, 0.8)}%` };
+}
+
+/**
+ * Friday and Saturday shaded across a row of the timeline, so the working days stand out; left out
+ * on a timeline so long that a day is too thin to see.
+ */
+function weekendShade(range: Range, rtl: boolean) {
+  if (!range || range.days > 200) return undefined;
+  const width = 100 / range.days;
+  const firstDay = new Date(range.from).getUTCDay();
+  const stops = Array.from({ length: 7 }, (_, k) => {
+    const weekend = [5, 6].includes((firstDay + k) % 7);
+    const colour = weekend ? "color-mix(in oklab, var(--muted-foreground) 9%, transparent)" : "transparent";
+    return `${colour} ${k * width}% ${(k + 1) * width}%`;
+  });
+  return { backgroundImage: `repeating-linear-gradient(to ${rtl ? "left" : "right"}, ${stops.join(", ")})` };
 }
 
 /** The first of each month within the timeline, for its scale. */
@@ -180,7 +197,13 @@ function PhaseBlock({
   const name = phase?.name ?? t("projects.noPhase");
   const band = phase && place(range, phase.startDate, phase.endDate);
   const finished = !!phase && phase.taskCount > 0 && phase.doneCount === phase.taskCount;
-  const dates = phase?.startDate && phase.endDate ? `${format.date(phase.startDate)} – ${format.date(phase.endDate)}` : phase ? t("projects.noDates") : null;
+  const dates =
+    phase?.startDate && phase.endDate
+      ? `${format.date(phase.startDate)} – ${format.date(phase.endDate)} · ${t("projects.workingDays", { count: workdaysIn(phase.startDate, phase.endDate).length })}`
+      : phase
+        ? t("projects.noDates")
+        : null;
+  const shade = weekendShade(range, useLocale() === "ar");
 
   return (
     <section aria-label={name} className="border-b last:border-b-0" data-phase={phase?.id ?? "none"}>
@@ -232,7 +255,7 @@ function PhaseBlock({
             </div>
           )}
         </div>
-        <div className="relative hidden h-7 @3xl:block" aria-hidden>
+        <div className="relative hidden h-7 @3xl:block" aria-hidden style={shade}>
           {band && (
             <div className={cn("absolute inset-y-1 overflow-hidden rounded-md bg-primary/15", finished && "bg-success/20")} style={{ insetInlineStart: band.left, width: band.width }}>
               <div className={cn("h-full", finished ? "bg-success/40" : "bg-primary/35")} style={{ width: `${phase!.progress}%` }} />
@@ -271,9 +294,12 @@ function PhaseBlock({
                         .join(" – ")}
                     </span>
                   )}
+                  {task.startDate && task.dueDate && task.dueDate >= task.startDate && (
+                    <span className="tabular-nums">{t("projects.workingDays", { count: workdaysIn(task.startDate, task.dueDate).length })}</span>
+                  )}
                 </div>
               </div>
-              <div className="relative hidden h-6 @3xl:block">
+              <div className="relative hidden h-6 @3xl:block" style={shade}>
                 {bar && (
                   <span
                     className={cn(

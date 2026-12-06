@@ -1,3 +1,4 @@
+import { workdaysIn } from "./dates";
 import type { ProjectStatus } from "./domain";
 
 /** Past its due date and not finished. */
@@ -13,21 +14,20 @@ export function projectProgress(done: number, total: number) {
 /** The phases a new project starts with, by key; their names are written in the creator's language. */
 export const STARTING_PHASES = ["planning", "procurement", "implementation", "testing", "handover"] as const;
 
-const DAY_MS = 86_400_000;
-const toDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
 /**
- * The project's days shared out among its phases, one after another, as evenly as whole days
- * allow; with no start or due date, the phases have no dates yet.
+ * The project's working days (Friday and Saturday left out) shared out among its phases, one after
+ * another, as evenly as whole days allow: each phase starts and ends on a working day. With no start
+ * or due date, the phases have no dates yet.
  */
 export function spreadPhases(start: string | null, due: string | null, count: number): { startDate: string | null; endDate: string | null }[] {
   if (!start || !due || due < start || count === 0) return Array.from({ length: count }, () => ({ startDate: null, endDate: null }));
-  const first = Date.parse(`${start}T00:00:00Z`);
-  const days = Math.round((Date.parse(`${due}T00:00:00Z`) - first) / DAY_MS) + 1;
+  const days = workdaysIn(start, due);
+  // A project of only a weekend, say: its days as they are.
+  if (days.length === 0) return Array.from({ length: count }, () => ({ startDate: start, endDate: due }));
   return Array.from({ length: count }, (_, i) => {
-    const from = Math.floor((days * i) / count);
-    const to = Math.max(from, Math.floor((days * (i + 1)) / count) - 1);
-    return { startDate: toDay(first + from * DAY_MS), endDate: toDay(first + to * DAY_MS) };
+    const from = Math.min(Math.floor((days.length * i) / count), days.length - 1);
+    const to = Math.max(from, Math.floor((days.length * (i + 1)) / count) - 1);
+    return { startDate: days[from], endDate: days[to] };
   });
 }
 

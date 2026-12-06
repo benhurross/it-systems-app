@@ -1538,8 +1538,8 @@
     "more": "إجراءات أخرى",
     "print": "طباعة الملخص",
     "daysLeftLabel": "الوقت المتبقي",
-    "daysLeft": "{count, plural, =0 {مستحق اليوم} one {يوم واحد متبقٍ} other {# أيام متبقية}}",
-    "daysLate": "{count, plural, one {متأخر يومًا واحدًا} other {متأخر # أيام}}",
+    "daysLeft": "{count, plural, =0 {موعده اليوم} one {بقي يوم عمل واحد} other {بقي # يوم عمل}}",
+    "daysLate": "{count, plural, one {متأخر يوم عمل واحد} other {متأخر # يوم عمل}}",
     "budget": "الميزانية (المصروف من المخطط)",
     "budgetOf": "{spent} من {planned}",
     "projectTasks": "مهام المشروع",
@@ -1691,7 +1691,8 @@
     "peopleCount": "{count, plural, =0 {لا أحد بعد} one {شخص واحد} other {# أشخاص}}",
     "latestUpdate": "آخر تحديث",
     "latestDecision": "آخر قرار",
-    "allUpdates": "كل التحديثات ({count})"
+    "allUpdates": "كل التحديثات ({count})",
+    "workingDays": "{count, plural, one {يوم عمل واحد} other {# يوم عمل}}"
   },
   "finance": {
     "title": "المالية",

@@ -5,7 +5,7 @@ import type { NotificationKind } from "@/lib/domain";
 import { isPlaceholderEmail } from "@/lib/people";
 import { withinPhase } from "@/lib/projects";
 import { can, IT_ROLES } from "@/lib/permissions";
-import { addDays, isoDate } from "@/lib/dates";
+import { addDays, isoDate, isWeekend, nextWorkday } from "@/lib/dates";
 import { memberMayMove, type TaskAction, type TaskEventKind, type TaskStatus, type TeamTaskCreate, type TeamTaskInput } from "@/lib/team";
 import { db } from "../db";
 import { projectPhases, projects, teamTaskEvents, teamTasks, users } from "../db/schema";
@@ -337,27 +337,30 @@ async function notifyManagers(task: Task, actor: Actor, comment: string | null) 
 }
 
 /**
- * Once a day, from 7 in the morning in Riyadh: the tasks due tomorrow, and every one overdue, to
- * the manager who gave them and the member they are for. Each task once a day.
+ * Once a working day, from 7 in the morning in Riyadh: the tasks due by the next working day, and
+ * every one overdue, to the manager who gave them and the member they are for. Each task once a
+ * day, and none on Friday or Saturday.
  */
 export async function remindDueTasks(now = new Date()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", hour: "numeric", hourCycle: "h23" }).format(now));
   if (hour < 7) return 0;
   const today = isoDate(now);
+  // Nobody is reminded on the weekend. Thursday's reminder covers what falls due by Sunday.
+  if (isWeekend(today)) return 0;
   const due = await db
     .select()
     .from(teamTasks)
     .where(
       and(
         inArray(teamTasks.status, ["todo", "in_progress"]),
-        lte(teamTasks.dueDate, addDays(today, 1)),
+        lte(teamTasks.dueDate, nextWorkday(today)),
         or(isNull(teamTasks.remindedOn), lte(teamTasks.remindedOn, addDays(today, -1))),
       ),
     );
   for (const task of due) {
     // Marked first, so a mail problem never repeats it within the minute.
     await db.update(teamTasks).set({ remindedOn: today }).where(eq(teamTasks.id, task.id));
-    // Due today or tomorrow: due; past its day: overdue.
+    // Due by the next working day: due; past its day: overdue.
     const kind: TeamEmailKind = task.dueDate! < today ? "overdue" : "due";
     const [giver, member] = await Promise.all([emailOf(task.createdById), emailOf(task.assigneeId)]);
     const to = [...(giver ? [{ email: giver.email, manager: true }] : []), ...(member && member.email !== giver?.email ? [{ email: member.email, manager: false }] : [])];

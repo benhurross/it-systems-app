@@ -41,11 +41,10 @@ import { useFormat } from "@/hooks/use-format";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import type { ProjectDetail, ProjectPhase } from "@/lib/api-types";
-import { isoDate } from "@/lib/dates";
+import { isoDate, workdaysUntil } from "@/lib/dates";
 import { isProjectOverdue } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 
-const DAY_MS = 86_400_000;
 
 /** The project's sections, each opened from its tile into a panel from the side. */
 type PanelName = "purpose" | "scope" | "evaluation" | "deliverables" | "risks" | "people" | "updates";
@@ -80,7 +79,8 @@ export default function ProjectPage({ params }: PageProps<"/[locale]/projects/[i
 
   const today = isoDate();
   const overdue = isProjectOverdue(project, today);
-  const daysLeft = project.dueDate ? Math.round((Date.parse(`${project.dueDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS) : null;
+  // Working days: Friday and Saturday are not counted.
+  const daysLeft = project.dueDate ? workdaysUntil(today, project.dueDate) : null;
   const allFinished =
     project.phases.length > 0 &&
     project.phases.every((p) => p.taskCount > 0 && p.doneCount === p.taskCount) &&

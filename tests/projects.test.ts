@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { isWeekend, nextWorkday, workdaysUntil } from "@/lib/dates";
 import { evaluationScore, spreadPhases, withinPhase } from "@/lib/projects";
 import { projectCreate, projectInput, projectItemInput } from "@/lib/schemas";
 import { createTestDb } from "./helpers/db";
@@ -40,12 +41,31 @@ const task = (more: Record<string, unknown>) => ({
   ...more,
 });
 
+describe("working days", () => {
+  it("leave out Friday and Saturday", () => {
+    expect(isWeekend("2026-12-04")).toBe(true); // Friday
+    expect(isWeekend("2026-12-05")).toBe(true); // Saturday
+    expect(isWeekend("2026-12-06")).toBe(false); // Sunday
+    expect(nextWorkday("2026-12-03")).toBe("2026-12-06"); // Thursday → Sunday
+    expect(workdaysUntil("2026-12-03", "2026-12-03")).toBe(0);
+    expect(workdaysUntil("2026-12-03", "2026-12-06")).toBe(1); // due Sunday, seen on Thursday
+    expect(workdaysUntil("2026-12-01", "2026-12-10")).toBe(7);
+    expect(workdaysUntil("2026-12-06", "2026-12-03")).toBe(-1); // due Thursday, a working day late on Sunday
+  });
+});
+
 describe("phases", () => {
-  it("share out the project's days among them, one after another", () => {
+  it("share out the project's working days among them, one after another, leaving the weekend out", () => {
+    // Tuesday 1 to Thursday 10 December: 8 working days, for Friday 4 and Saturday 5 do not count.
     expect(spreadPhases("2026-12-01", "2026-12-10", 2)).toEqual([
-      { startDate: "2026-12-01", endDate: "2026-12-05" },
-      { startDate: "2026-12-06", endDate: "2026-12-10" },
+      { startDate: "2026-12-01", endDate: "2026-12-06" },
+      { startDate: "2026-12-07", endDate: "2026-12-10" },
     ]);
+    // No phase starts or ends on a weekend.
+    for (const phase of spreadPhases("2026-12-01", "2027-01-19", 5)) {
+      expect(isWeekend(phase.startDate!)).toBe(false);
+      expect(isWeekend(phase.endDate!)).toBe(false);
+    }
     expect(spreadPhases(null, "2026-12-10", 2)).toEqual([
       { startDate: null, endDate: null },
       { startDate: null, endDate: null },
