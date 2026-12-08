@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useCurrentUser } from "@/components/app-shell/current-user";
 import { useApi } from "@/hooks/use-api";
+import { Link } from "@/i18n/navigation";
+import { can } from "@/lib/permissions";
 
 type Room = { room: string; planId: number | null; planName: string | null };
 
@@ -19,7 +22,9 @@ type Room = { room: string; planId: number | null; planName: string | null };
 export function RoomField({ roomName, planName, label }: { roomName: string; planName: string; label: string }) {
   const t = useTranslations("assets");
   const tc = useTranslations("common");
+  const te = useTranslations("assets.listField");
   const id = useId();
+  const user = useCurrentUser();
   const { control, setValue } = useFormContext();
   const [room, planId] = useWatch({ control, name: [roomName, planName] }) as [string | null | undefined, number | null | undefined];
   const { data: rooms = [] } = useApi<Room[]>("/rooms");
@@ -38,10 +43,18 @@ export function RoomField({ roomName, planName, label }: { roomName: string; pla
 
   return (
     <Field>
-      <FieldLabel htmlFor={id}>
-        {label}
-        <span className="font-normal text-muted-foreground">{tc("optional")}</span>
-      </FieldLabel>
+      <div className="flex items-center justify-between gap-2">
+        <FieldLabel htmlFor={id}>
+          {label}
+          <span className="font-normal text-muted-foreground">{tc("optional")}</span>
+        </FieldLabel>
+        {/* The list is kept in Settings → Rooms, where the floor plans' names can be put right. */}
+        {can(user.role, "settings") && (
+          <Link href="/settings/rooms" className="text-xs text-primary hover:underline">
+            {te("edit")}
+          </Link>
+        )}
+      </div>
       <Popover
         // Modal: a form's dialog lets nothing outside it scroll, the list included, unless it is.
         modal

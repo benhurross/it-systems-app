@@ -12,6 +12,7 @@ import { db } from "../db";
 import { assetMovements, assets, employees, floorPlans, networkOutlets } from "../db/schema";
 import { readStoredFile, removeStoredFile, storeFile } from "../files";
 import { badRequest, notFound, one } from "../http";
+import { roomList } from "./rooms";
 
 /** A drawing as uploaded: the PDF or SVG, its page's size, the size of an outlet's mark, and the outlets read from it. */
 export type Drawing = {
@@ -313,22 +314,8 @@ export async function deletePlan(id: number, actor: Actor) {
  * asset shows on it), and those written on outlets and assets.
  */
 export async function listRooms() {
-  const [plans, outlets, placed] = await Promise.all([
-    db.select({ id: floorPlans.id, name: floorPlans.name, rooms: floorPlans.rooms }).from(floorPlans).orderBy(asc(floorPlans.name)),
-    db.selectDistinct({ room: networkOutlets.room, planId: networkOutlets.planId }).from(networkOutlets),
-    db.selectDistinct({ room: assets.room, planId: assets.planId }).from(assets),
-  ]);
-  const found = new Map<string, { room: string; planId: number | null; planName: string | null }>();
-  const add = (room: string, planId: number | null) => {
-    const text = room.trim().replace(/\s+/g, " ");
-    if (!text) return;
-    const k = `${text.toLowerCase()}|${planId ?? ""}`;
-    if (!found.has(k)) found.set(k, { room: text, planId, planName: plans.find((p) => p.id === planId)?.name ?? null });
-  };
-  for (const p of plans) for (const r of p.rooms ?? []) add(r.text, p.id);
-  for (const o of outlets) add(o.room, o.planId);
-  for (const a of placed) add(a.room, a.planId);
-  return [...found.values()].toSorted((a, b) => (a.planName ?? "~").localeCompare(b.planName ?? "~") || a.room.localeCompare(b.room));
+  // The list IT keeps in Settings → Rooms: the drawings' names, those added, and those written on assets.
+  return (await roomList()).map(({ room, planId, planName }) => ({ room, planId, planName }));
 }
 
 /** The drawing itself, a PDF. */

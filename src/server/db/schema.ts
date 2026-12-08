@@ -827,6 +827,17 @@ export const floorPlans = pgTable("floor_plans", {
 });
 
 /**
+ * A room IT added to the list by hand: on a floor plan (though not drawn on it), or on none. The
+ * drawings' own room names are kept on their plans; these are the rest.
+ */
+export const extraRooms = pgTable("extra_rooms", {
+  id: id(),
+  name: text().notNull(),
+  planId: integer().references(() => floorPlans.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+});
+
+/**
  * A wall point: where it is on the plan (fractions of the page from its top left), the patch panel
  * port it is wired to and the switch port that is patched to, and what is plugged into it.
  */

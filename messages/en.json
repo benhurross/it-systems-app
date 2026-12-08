@@ -562,7 +562,8 @@
       "idCard": "ID card",
       "labelPrinter": "Label printer",
       "tools": "Tools",
-      "api": "API access"
+      "api": "API access",
+      "rooms": "Rooms"
     },
     "users": {
       "add": "Add user",
@@ -839,6 +840,31 @@
         "workstation": "Workstation messages"
       },
       "madeWorkstation": "Put this key in the Windows sign-in script, WorkstationMessage.ps1, as the guide docs/WORKSTATION-CHECKS.md describes."
+    },
+    "rooms": {
+      "intro": "The rooms an asset can be put in (its Room / area). Those marked Floor plan were read from a floor plan's drawing; you can rename them here when the drawing's names are not right. Renaming a room renames it on every asset and wall point in it; renaming it to another room's name joins the two.",
+      "room": "Room / area",
+      "plan": "Floor plan",
+      "noPlan": "Not on a plan",
+      "source": "From",
+      "drawn": "Floor plan",
+      "added": "Added",
+      "typed": "Written on an asset",
+      "assets": "Assets",
+      "outlets": "Wall points",
+      "actions": "Actions",
+      "rename": "Rename",
+      "renameRoom": "Rename {name}",
+      "remove": "Remove",
+      "removeRoom": "Remove {name}",
+      "removed": "Room removed.",
+      "inUse": "Assets or wall points are in it: rename it to another room's name to move them first.",
+      "add": "Add room",
+      "saved": "Saved.",
+      "planHint": "Leave empty for a room that is on no floor plan.",
+      "newName": "New name",
+      "renameHint": "{assets, plural, =0 {No assets} one {# asset} other {# assets}} and {outlets, plural, =0 {no wall points} one {# wall point} other {# wall points}} will be in the renamed room.",
+      "drawnHint": "It stays where it is on the floor plan, so its assets still show there; the drawing itself keeps its own label."
     }
   },
   "months": {
@@ -3184,7 +3210,8 @@
     "assigneesPlaceholder": "Choose members",
     "phase": "Phase",
     "phaseNote": "Its dates must fall within the phase's.",
-    "startDate": "Start"
+    "startDate": "Start",
+    "weekendDay": "{day} is a weekend day, not a working day."
   },
   "sessions": {
     "title": "Where you are signed in",

@@ -253,6 +253,13 @@
       "when": 1796556004823,
       "tag": "0035_watched_page_name_servers",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796728798818,
+      "tag": "0036_extra_rooms",
+      "breakpoints": true
     }
   ]
 }

@@ -8,10 +8,11 @@ import { can } from "@/lib/permissions";
 import { PageHeader } from "@/components/page-header";
 import { SectionTabs } from "@/components/section-tabs";
 
-const TABS = ["users", "lists", "serviceDesk", "monitoring", "email", "idCard", "labelPrinter", "tools", "api", "organisation", "audit"] as const;
+const TABS = ["users", "lists", "rooms", "serviceDesk", "monitoring", "email", "idCard", "labelPrinter", "tools", "api", "organisation", "audit"] as const;
 const PATHS: Record<(typeof TABS)[number], string> = {
   users: "/settings/users",
   lists: "/settings/lists",
+  rooms: "/settings/rooms",
   serviceDesk: "/settings/service-desk",
   monitoring: "/settings/monitoring",
   email: "/settings/email",

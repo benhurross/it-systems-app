@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -13,6 +13,8 @@ import { useApi, useApiMutation } from "@/hooks/use-api";
 import { api } from "@/lib/api";
 import type { Project, ProjectDetail, TeamAssignee, TeamTask } from "@/lib/api-types";
 import { useFormat } from "@/hooks/use-format";
+import { isWeekend } from "@/lib/dates";
+import { formatWith } from "@/lib/format";
 import { withinPhase } from "@/lib/projects";
 import { REQUESTERS, TASK_PRIORITIES, teamTaskCreate, teamTaskInput, type TeamTaskCreate, type TeamTaskInput } from "@/lib/team";
 
@@ -33,6 +35,7 @@ export function TaskDialog({
   onSaved?: (id: number) => void;
 }) {
   const t = useTranslations("team");
+  const locale = useLocale();
   const { data: people = [] } = useApi<TeamAssignee[]>("/team/assignees");
   const { data: projects = [] } = useApi<Project[]>("/projects");
   const format = useFormat();
@@ -57,6 +60,10 @@ export function TaskDialog({
       : { title: "", assigneeIds: [], requester: "it_manager", priority: "medium", confidential: false, ...start },
   });
   const requester = useWatch({ control: form.control, name: "requester" });
+  // A date on Friday or Saturday is allowed, but said: it is not a working day.
+  const [startDate, dueDate] = useWatch({ control: form.control, name: ["startDate", "dueDate"] });
+  const weekendNote = (day: string | null | undefined) =>
+    day && /^\d{4}-\d{2}-\d{2}$/.test(day) && isWeekend(day) ? t("weekendDay", { day: formatWith(`${day}T00:00:00Z`, locale, { weekday: "long", timeZone: "UTC" }) }) : undefined;
   // A project's phases, once a project is chosen; choosing another project clears the phase.
   const projectId = useWatch({ control: form.control, name: "projectId" });
   const { data: project } = useApi<ProjectDetail>(projectId ? `/projects/${projectId}` : null);
@@ -125,8 +132,8 @@ export function TaskDialog({
             optional
           />
         )}
-        <DateField name="startDate" label={t("startDate")} optional />
-        <DateField name="dueDate" label={t("dueDate")} optional />
+        <DateField name="startDate" label={t("startDate")} optional note={weekendNote(startDate)} />
+        <DateField name="dueDate" label={t("dueDate")} optional note={weekendNote(dueDate)} />
       </div>
       <SwitchField name="confidential" label={t("confidential")} description={t("confidentialHint")} />
     </FormDialog>

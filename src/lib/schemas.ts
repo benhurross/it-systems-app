@@ -443,6 +443,19 @@ export const respondInput = z.discriminatedUnion("answer", [
   z.object({ answer: z.literal("not_fixed"), reason: body }),
 ]);
 
+/** A room for the Room / area list: its name, and the floor plan it is on (null: none). */
+export const roomInput = z.object({
+  name: z.string().trim().min(1, "Required").max(120),
+  planId: z.coerce.number().int().positive().nullish().transform((v) => v ?? null),
+});
+/** A room renamed: which it is, and its new name. */
+export const roomRename = z.object({
+  room: z.string().trim().min(1).max(200),
+  planId: z.number().int().positive().nullable(),
+  name: z.string().trim().min(1, "Required").max(120),
+});
+export const roomRef = roomRename.pick({ room: true, planId: true });
+
 /** Website watch: on or off, how often each page is checked, and the words that should never be on it. */
 export const siteWatchSettings = z.object({
   enabled: z.boolean(),

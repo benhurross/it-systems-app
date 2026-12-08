@@ -63,6 +63,7 @@ export const SETTINGS = [
   "/settings",
   "/settings/users",
   "/settings/lists",
+  "/settings/rooms",
   "/settings/service-desk",
   "/settings/monitoring",
   "/settings/email",

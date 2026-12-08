@@ -193,3 +193,39 @@ test.describe("as an employee", () => {
     expect((await page.request.get("/api/assets")).status()).toBe(403);
   });
 });
+
+test.describe("rooms", () => {
+  test.use({ storageState: session("admin") });
+
+  test("a room is added, renamed and removed in Settings → Rooms, and offered on the asset form", async ({ page }, info) => {
+    const console = watchConsole(page);
+    const name = unique(info, "Trainng room");
+    await page.goto("/en/settings/rooms");
+    await page.getByRole("button", { name: "Add room" }).click();
+    const add = page.getByRole("dialog", { name: "Add room" });
+    await add.getByLabel("Room / area").fill(name);
+    await add.getByRole("button", { name: "Save" }).click();
+    await expect(add).toBeHidden();
+    const row = page.getByRole("row").filter({ hasText: name });
+    await expect(row).toContainText("Added");
+    await expect(row).toContainText("Not on a plan");
+
+    // The misspelling put right.
+    const fixed = name.replace("Trainng", "Training");
+    await row.getByRole("button", { name: `Rename ${name}` }).click();
+    const rename = page.getByRole("dialog", { name: `Rename ${name}` });
+    await rename.getByLabel("New name").fill(fixed);
+    await rename.getByRole("button", { name: "Save" }).click();
+    await expect(rename).toBeHidden();
+    const renamed = page.getByRole("row").filter({ hasText: fixed });
+    await expect(renamed).toBeVisible();
+
+    // The asset form offers it, with the way to this list.
+    const rooms = (await (await page.request.get("/api/rooms")).json()) as { room: string }[];
+    expect(rooms.some((r) => r.room === fixed)).toBe(true);
+
+    await renamed.getByRole("button", { name: `Remove ${fixed}` }).click();
+    await expect(page.getByRole("row").filter({ hasText: fixed })).toHaveCount(0);
+    console.assertClean();
+  });
+});

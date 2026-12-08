@@ -25,6 +25,8 @@ async function newTask(page: Page, title: string, assignee: string | string[], m
   }
   if (more.requesterName) await dialog.getByLabel("Title or name").fill(more.requesterName);
   await dialog.getByLabel(/^Due/).fill("2026-11-20");
+  // 20 November is a Friday: allowed, but said.
+  await expect(dialog.getByText("Friday is a weekend day, not a working day.")).toBeVisible();
   if (more.confidential) await dialog.getByRole("switch", { name: /Confidential/ }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(Array.isArray(assignee) ? `Task given to ${assignee.length} members: each has a copy of their own.` : "Task saved.")).toBeVisible();
