@@ -3072,7 +3072,9 @@
       "confidentialOnly": "Confidential only",
       "overdueOnly": "Overdue only",
       "search": "Search tasks…",
-      "searchLabel": "Search"
+      "searchLabel": "Search",
+      "project": "Project",
+      "anyProject": "Any project"
     },
     "empty": "No tasks here.",
     "noTasks": "No tasks yet. Give your team its first one with New task.",
@@ -3211,7 +3213,24 @@
     "phase": "Phase",
     "phaseNote": "Its dates must fall within the phase's.",
     "startDate": "Start",
-    "weekendDay": "{day} is a weekend day, not a working day."
+    "weekendDay": "{day} is a weekend day, not a working day.",
+    "completed": "Completed",
+    "olderConfirmed": "{count, plural, one {# older confirmed task.} other {# older confirmed tasks.}}",
+    "viewCompleted": "View in Completed",
+    "monthSummary": "This month: {confirmed} confirmed, {onTime} on time.",
+    "fold": "Fold the {name} column",
+    "unfold": "Show the {name} column ({count})",
+    "projectCol": "Project",
+    "doneOn": "Done",
+    "confirmedOn": "Confirmed",
+    "took": "Took",
+    "onTimeCol": "On time",
+    "onTime": "On time",
+    "late": "Late",
+    "month": "Month",
+    "allMonths": "All months",
+    "completedCount": "{count, plural, one {# task} other {# tasks}}, {onTime} on time",
+    "workingDays": "{count, plural, one {# working day} other {# working days}}"
   },
   "sessions": {
     "title": "Where you are signed in",

@@ -234,3 +234,31 @@ describe("team plans and the dashboard", () => {
     expect(board.activity.some((a) => a.kind === "note")).toBe(false);
   });
 });
+
+describe("the board and Completed", () => {
+  const task = (over: Partial<{ status: "todo" | "in_progress" | "done" | "confirmed"; dueDate: string | null; doneAt: string | null; confirmedAt: string | null }>) => ({
+    status: "confirmed" as const,
+    dueDate: "2026-11-10",
+    doneAt: "2026-11-09T08:00:00Z",
+    confirmedAt: "2026-11-10T08:00:00Z",
+    updatedAt: "2026-11-10T08:00:00Z",
+    createdAt: "2026-11-01T08:00:00Z",
+    ...over,
+  });
+  it("keeps a confirmed task on the board for a week, then only in Completed", async () => {
+    const { onBoard, doneOnTime, monthTally } = await import("@/lib/team");
+    const { isoDate } = await import("@/lib/dates");
+    const now = new Date("2026-11-16T09:00:00Z");
+    expect(onBoard(task({ confirmedAt: "2026-11-10T08:00:00Z" }), now)).toBe(true);
+    expect(onBoard(task({ confirmedAt: "2026-11-08T08:00:00Z" }), now)).toBe(false);
+    expect(onBoard(task({ status: "done", confirmedAt: null }), now)).toBe(true);
+    // Done by its due date in Riyadh: on time; after it, late; with none, never late.
+    expect(doneOnTime(task({}), isoDate)).toBe(true);
+    expect(doneOnTime(task({ doneAt: "2026-11-11T08:00:00Z" }), isoDate)).toBe(false);
+    expect(doneOnTime(task({ dueDate: null, doneAt: "2027-01-01T08:00:00Z" }), isoDate)).toBe(true);
+    expect(monthTally([task({}), task({ doneAt: "2026-11-12T08:00:00Z", confirmedAt: "2026-11-12T09:00:00Z" }), task({ confirmedAt: "2026-10-30T08:00:00Z" }), task({ status: "done" })], "2026-11", isoDate)).toEqual({
+      confirmed: 2,
+      onTime: 1,
+    });
+  });
+});

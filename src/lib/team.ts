@@ -111,3 +111,27 @@ export const planInput = z
   })
   .refine((p) => p.endDate >= p.startDate, { message: "validation.endBeforeStart", path: ["endDate"] });
 export type PlanInput = z.output<typeof planInput>;
+
+/** How long a confirmed task stays on the board before it is only in Completed. */
+export const CONFIRMED_ON_BOARD_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+type Finished = { status: TaskStatus; dueDate: string | null; doneAt: Date | string | null; confirmedAt: Date | string | null; updatedAt: Date | string; createdAt: Date | string };
+
+/** When a confirmed task was confirmed; a task confirmed before that was kept, when it last changed. */
+export const confirmedOn = (t: Finished) => new Date(t.confirmedAt ?? t.updatedAt);
+
+/** Whether a task belongs on the board: any not yet confirmed, and those confirmed in the last week. */
+export const onBoard = (t: Finished, now = new Date()) => t.status !== "confirmed" || now.getTime() - confirmedOn(t).getTime() < CONFIRMED_ON_BOARD_DAYS * DAY_MS;
+
+/** Done by its due date (in Riyadh); a task with no due date is never late. */
+export function doneOnTime(t: Finished, isoDateOf: (d: Date) => string) {
+  if (!t.dueDate) return true;
+  return isoDateOf(new Date(t.doneAt ?? confirmedOn(t))) <= t.dueDate;
+}
+
+/** The month's tally: tasks confirmed in it, and how many of them were done by their due date. */
+export function monthTally(tasks: Finished[], month: string, isoDateOf: (d: Date) => string) {
+  const confirmed = tasks.filter((t) => t.status === "confirmed" && isoDateOf(confirmedOn(t)).startsWith(month));
+  return { confirmed: confirmed.length, onTime: confirmed.filter((t) => doneOnTime(t, isoDateOf)).length };
+}

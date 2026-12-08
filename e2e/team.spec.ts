@@ -214,3 +214,42 @@ test("a task given to two members is a copy each, and each sees who else has it"
   await member.close();
   console.assertClean();
 });
+
+test("confirmed tasks stay on the board a week, then are in Completed; columns fold; the month is summed up", async ({ page }, info) => {
+  const console = watchConsole(page);
+  const title = unique(info, "Replace the projector bulb");
+  const [omar] = ((await (await page.request.get("/api/team/assignees")).json()) as { id: string; name: string }[]).filter((p) => p.name === "Omar Haddad");
+  const made = await page.request.post("/api/team/tasks", {
+    data: { title, description: null, requester: "it_manager", requesterName: null, priority: "medium", confidential: false, dueDate: null, startDate: null, projectId: null, phaseId: null, assigneeIds: [omar.id] },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+  const { id } = (await made.json()) as { id: number };
+  for (const status of ["done", "confirmed"]) {
+    const moved = await page.request.post(`/api/team/tasks/${id}/actions`, { data: { action: "move", status } });
+    expect(moved.ok(), await moved.text()).toBe(true);
+  }
+
+  await page.goto("/en/team?tab=board");
+  const confirmed = page.locator("[data-column='confirmed']");
+  // Confirmed today: on the board for now.
+  await expect(confirmed.getByRole("button", { name: title, exact: true })).toBeVisible();
+  await expect(page.locator("[data-month-summary]")).toContainText(/This month: \d+ confirmed, \d+ on time\./);
+  // The demo's projects have tasks confirmed long ago: not on the board, but counted, with the way to them.
+  const older = confirmed.locator("[data-older-confirmed]");
+  await expect(older).toContainText(/older confirmed task/);
+  await older.getByRole("button", { name: "View in Completed" }).click();
+  const completed = page.locator("[data-completed]");
+  await expect(completed.getByRole("row").filter({ hasText: title })).toContainText("No due date");
+  await expect(completed.getByRole("button", { name: "Export CSV" })).toBeVisible();
+
+  // A column folded to a slim bar stays folded on the next visit.
+  await page.getByRole("radio", { name: "Board" }).click();
+  await confirmed.getByRole("button", { name: "Fold the Confirmed column" }).click();
+  const unfold = page.getByRole("button", { name: /^Show the Confirmed column \(\d+\)$/ });
+  await expect(unfold).toBeVisible();
+  await page.reload();
+  await expect(unfold).toBeVisible();
+  await unfold.click();
+  await expect(confirmed.getByRole("button", { name: "Fold the Confirmed column" })).toBeVisible();
+  console.assertClean();
+});

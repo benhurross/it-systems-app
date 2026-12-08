@@ -3072,7 +3072,9 @@
       "confidentialOnly": "السرية فقط",
       "overdueOnly": "المتأخرة فقط",
       "search": "ابحث في المهام…",
-      "searchLabel": "بحث"
+      "searchLabel": "بحث",
+      "project": "المشروع",
+      "anyProject": "أي مشروع"
     },
     "empty": "لا مهام هنا.",
     "noTasks": "لا توجد مهام بعد. أعطِ فريقك أول مهمة من «مهمة جديدة».",
@@ -3211,7 +3213,24 @@
     "phase": "المرحلة",
     "phaseNote": "يجب أن تقع تواريخها ضمن تواريخ المرحلة.",
     "startDate": "البداية",
-    "weekendDay": "{day} يوم عطلة نهاية الأسبوع، وليس يوم عمل."
+    "weekendDay": "{day} يوم عطلة نهاية الأسبوع، وليس يوم عمل.",
+    "completed": "المكتملة",
+    "olderConfirmed": "{count, plural, one {مهمة مؤكدة أقدم.} other {# مهام مؤكدة أقدم.}}",
+    "viewCompleted": "عرضها في المكتملة",
+    "monthSummary": "هذا الشهر: {confirmed} مؤكدة، {onTime} في موعدها.",
+    "fold": "طي عمود {name}",
+    "unfold": "إظهار عمود {name} ({count})",
+    "projectCol": "المشروع",
+    "doneOn": "أُنجزت",
+    "confirmedOn": "أُكدت",
+    "took": "استغرقت",
+    "onTimeCol": "في الموعد",
+    "onTime": "في موعدها",
+    "late": "متأخرة",
+    "month": "الشهر",
+    "allMonths": "كل الأشهر",
+    "completedCount": "{count, plural, one {مهمة واحدة} other {# مهام}}، {onTime} في موعدها",
+    "workingDays": "{count, plural, one {يوم عمل واحد} other {# يوم عمل}}"
   },
   "sessions": {
     "title": "أين سجّلت الدخول",

@@ -1,9 +1,9 @@
 "use client";
 
 import { PersonAvatar } from "@/components/person";
-import { CalendarClock, FolderKanban, Lock, MessageSquare, MoreHorizontal, Plus, Users } from "lucide-react";
+import { CalendarClock, ChevronsLeftRight, ChevronsRightLeft, FolderKanban, Lock, MessageSquare, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useFormat } from "@/hooks/use-format";
@@ -27,8 +27,13 @@ export function TaskBoard({
   onOpen,
   onMove,
   onAdd,
+  older = 0,
+  onShowOlder,
 }: {
   tasks: TeamTask[];
+  /** Confirmed more than a week ago, so not on the board: how many, and the way to them. */
+  older?: number;
+  onShowOlder?: () => void;
   /** The member's own board: they move among To do, In progress and Done. */
   member?: boolean;
   onOpen: (id: number) => void;
@@ -41,15 +46,41 @@ export function TaskBoard({
   const [dragging, setDragging] = useState<number | null>(null);
   const mayMove = (task: TeamTask, to: TaskStatus) => (member ? memberMayMove(task.status, to) : task.status !== to);
   const label = (s: TaskStatus) => t(`${member ? "memberStatuses" : "statuses"}.${s}`);
+  const folded = useFolded(member ? "member" : "manager");
+  // Folded columns are slim where the four stand side by side; the others share the room.
+  const widths = { "--board-columns": TASK_STATUSES.map((s) => (folded.has(s) ? "3.25rem" : "minmax(0,1fr)")).join(" ") } as CSSProperties;
 
   return (
     <div className="@container" data-task-board>
-      <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-2 @4xl:grid-cols-4">
+      <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-2 @4xl:grid-cols-(--board-columns)" style={widths}>
         {TASK_STATUSES.map((status) => {
           const column = tasks.filter((x) => x.status === status);
           const dragged = tasks.find((x) => x.id === dragging);
           const accepts = !!dragged && mayMove(dragged, status);
           const look = COLUMN[status];
+          if (folded.has(status)) {
+            return (
+              <section key={status} aria-label={label(status)} data-column={status} data-folded className={cn("min-w-0 rounded-3xl p-1.5", look.column)}>
+                <button
+                  type="button"
+                  onClick={() => folded.toggle(status)}
+                  aria-expanded={false}
+                  aria-label={t("unfold", { name: label(status), count: column.length })}
+                  title={t("unfold", { name: label(status), count: column.length })}
+                  className="flex w-full items-center gap-2 rounded-2xl px-2 py-2 text-sm font-semibold hover:bg-background/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none @4xl:flex-col @4xl:py-3"
+                >
+                  <ChevronsLeftRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className={cn("size-2 shrink-0 rounded-full", look.dot)} aria-hidden />
+                  <span className="rounded-full bg-background/80 px-2 py-0.5 text-xs tabular-nums text-muted-foreground shadow-xs" aria-hidden>
+                    {column.length}
+                  </span>
+                  <span className="min-w-0 break-words @4xl:[writing-mode:vertical-rl]" aria-hidden>
+                    {label(status)}
+                  </span>
+                </button>
+              </section>
+            );
+          }
           return (
             <section
               key={status}
@@ -81,13 +112,24 @@ export function TaskBoard({
                 <span className={cn("size-2 shrink-0 rounded-full", look.dot)} aria-hidden />
                 <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{label(status)}</h2>
                 <span className="rounded-full bg-background/80 px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground shadow-xs">{column.length}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 rounded-full text-muted-foreground hover:bg-background/70"
+                  onClick={() => folded.toggle(status)}
+                  aria-expanded
+                  aria-label={t("fold", { name: label(status) })}
+                  title={t("fold", { name: label(status) })}
+                >
+                  <ChevronsRightLeft className="size-4" />
+                </Button>
                 {status === "todo" && onAdd && (
                   <Button variant="ghost" size="icon" className="size-7 rounded-full hover:bg-background/70" onClick={onAdd} aria-label={t("addHere")} title={t("addHere")}>
                     <Plus className="size-4" />
                   </Button>
                 )}
               </header>
-              {column.length === 0 && (
+              {column.length === 0 && !(status === "confirmed" && older > 0) && (
                 <p className={cn("rounded-2xl border-2 border-dashed px-3 py-8 text-center text-xs text-muted-foreground", look.empty)}>{t("empty")}</p>
               )}
               {column.map((task) => (
@@ -107,12 +149,54 @@ export function TaskBoard({
                   }}
                 />
               ))}
+              {status === "confirmed" && older > 0 && (
+                <p className="rounded-2xl bg-background/60 px-3 py-2.5 text-center text-xs text-muted-foreground" data-older-confirmed>
+                  {t("olderConfirmed", { count: older })}
+                  {onShowOlder && (
+                    <>
+                      {" "}
+                      <button type="button" onClick={onShowOlder} className="font-medium text-primary hover:underline">
+                        {t("viewCompleted")}
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
             </section>
           );
         })}
       </div>
     </div>
   );
+}
+
+/** The columns folded to a slim bar, remembered in this browser for the manager's board and the member's. */
+function useFolded(board: string) {
+  const key = `team-board-folded:${board}`;
+  const [folded, setFolded] = useState<Set<TaskStatus>>(new Set());
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "[]") as TaskStatus[];
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this browser after the first render
+      if (saved.length) setFolded(new Set(saved.filter((s) => TASK_STATUSES.includes(s))));
+    } catch {
+      // Nothing kept, or storage closed: all columns open.
+    }
+  }, [key]);
+  return {
+    has: (s: TaskStatus) => folded.has(s),
+    toggle: (s: TaskStatus) =>
+      setFolded((now) => {
+        const next = new Set(now);
+        if (!next.delete(s)) next.add(s);
+        try {
+          localStorage.setItem(key, JSON.stringify([...next]));
+        } catch {
+          // Kept for this visit only.
+        }
+        return next;
+      }),
+  };
 }
 
 /** Each column's soft colour, its dot, and its empty space; darker in dark mode. */
