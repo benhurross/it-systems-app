@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Controller, FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { ComboboxField } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -145,20 +145,39 @@ function PersonFields({ kind }: { kind: ItFormKind }) {
   );
 }
 
-/** The computer, chosen from the inventory to fill in its details. */
-function AssetPicker({ onPick }: { onPick: (asset: Asset) => void }) {
+/**
+ * The computer, chosen from the inventory to fill in its details. A form opened again keeps what was
+ * written on it: only a computer chosen now fills it in.
+ */
+function AssetPicker({ onPick, note }: { onPick: (asset: Asset) => void; note?: string }) {
   const t = useTranslations("itForms");
   const { data: assets = [] } = useApi<Asset[]>("/assets");
   const { control } = useFormContext<Values>();
   const assetId = useWatch({ control, name: "assetId" });
+  const [opened] = useState(assetId);
   const picked = useEffectEvent((id: number | null) => {
     const a = assets.find((x) => x.id === id);
-    if (a) onPick(a);
+    if (a && (id !== opened || opened === null)) onPick(a);
   });
   useEffect(() => picked(assetId), [assetId, assets.length]);
   return (
-    <ComboboxField name="assetId" label={t("asset")} description={t("assetHint")} options={assets.filter((a) => a.status !== "retired").map((a) => ({ value: a.id, label: a.name }))} optional />
+    <ComboboxField
+      name="assetId"
+      label={t("asset")}
+      description={t("assetHint")}
+      note={note}
+      options={assets.filter((a) => a.status !== "retired").map((a) => ({ value: a.id, label: a.name }))}
+      optional
+    />
   );
+}
+
+/** The computers a person holds, laptops first: what a maintenance visit is for. */
+const COMPUTER_TYPES = ["laptop", "desktop"];
+export function computersOf(assets: Asset[], employeeId: number) {
+  return assets
+    .filter((a) => a.assignedTo === employeeId && COMPUTER_TYPES.includes(a.type) && a.status !== "retired")
+    .toSorted((a, b) => COMPUTER_TYPES.indexOf(a.type) - COMPUTER_TYPES.indexOf(b.type) || a.name.localeCompare(b.name));
 }
 
 const levels = LEVELS.map((l) => ({ value: l, label: LABELS.level[l] }));
@@ -351,17 +370,38 @@ function CredentialsFields() {
 }
 
 function MaintenanceFields() {
+  const t = useTranslations("itForms");
   const lookups = useLookups();
-  const { setValue, getValues } = useFormContext<Values>();
+  const { data: assets = [] } = useApi<Asset[]>("/assets");
+  const { control, setValue } = useFormContext<Values>();
+  // The computer chosen fills in its type and maker, in place of what another computer had put there.
   const fillAsset = (a: Asset) => {
-    if (!getValues("data.assetType")) setValue("data.assetType", a.type === "laptop" ? "laptop" : "pc", { shouldDirty: true });
-    if (!getValues("data.manufacturer")) setValue("data.manufacturer", lookups.label("manufacturer", a.manufacturer), { shouldDirty: true });
+    setValue("data.assetType", a.type === "laptop" ? "laptop" : "pc", { shouldDirty: true });
+    setValue("data.manufacturer", lookups.label("manufacturer", a.manufacturer), { shouldDirty: true });
   };
-  const { control } = useFormContext<Values>();
+  // The employee chosen: their computer, from the inventory, is chosen with them.
+  const employeeId = useWatch({ control, name: "employeeId" });
+  const [opened] = useState(employeeId);
+  const assetId = useWatch({ control, name: "assetId" });
+  const chooseComputer = useEffectEvent((id: number | null) => {
+    if (id === null || (id === opened && opened !== null) || assets.length === 0) return;
+    const [first] = computersOf(assets, id);
+    if (first) setValue("assetId", first.id, { shouldDirty: true });
+  });
+  useEffect(() => chooseComputer(employeeId), [employeeId, assets.length]);
+  // Said under the asset: when the employee holds no computer, or more than the one chosen.
+  const computers = employeeId && employeeId !== opened && assets.length ? computersOf(assets, employeeId) : null;
+  const note = !computers
+    ? undefined
+    : computers.length === 0
+      ? t("noComputer")
+      : computers.length > 1 && assetId === computers[0].id
+        ? t("moreComputers", { name: computers[0].name, count: computers.length })
+        : undefined;
   return (
     <>
       <FormSection title="Asset Type">
-        <AssetPicker onPick={fillAsset} />
+        <AssetPicker onPick={fillAsset} note={note} />
         <div className="grid items-end gap-3 sm:grid-cols-2">
           <Choice path="assetType" legend="Asset Type:" options={[{ value: "laptop", label: "Laptop" }, { value: "pc", label: "PC" }]} />
           <Line path="manufacturer" label="Manufacturer" />

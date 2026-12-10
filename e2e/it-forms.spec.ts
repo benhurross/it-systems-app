@@ -40,6 +40,27 @@ test.describe("IT forms", () => {
     console.assertClean();
   });
 
+  test("the maintenance form takes the employee's computer from Assets", async ({ page }) => {
+    const console = watchConsole(page);
+    await page.goto("/en/it-forms");
+    await page.getByRole("button", { name: "New form" }).click();
+    await page.getByRole("menuitem", { name: /Scheduled Maintenance Report/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Scheduled Maintenance Report" });
+    // Amal holds a desktop made by HP: it is chosen with her, and fills in the type and maker.
+    await dialog.getByRole("combobox", { name: /Employee/ }).first().click();
+    await page.getByRole("option", { name: "Amal Al-Anazi", exact: true }).click();
+    await expect(dialog.getByLabel("Employee Name")).toHaveValue("Amal Al-Anazi");
+    await expect(dialog.getByRole("combobox", { name: /Asset/ })).toContainText("DT-007");
+    await expect(dialog.getByRole("radio", { name: "PC" })).toBeChecked();
+    await expect(dialog.getByLabel("Manufacturer")).toHaveValue("HP");
+    // Someone holding no computer: said, and the form left for IT to fill in.
+    await dialog.getByRole("combobox", { name: /Employee/ }).first().click();
+    await page.getByRole("option", { name: "Rakan Al-Sulami", exact: true }).click();
+    await expect(dialog.getByText("No laptop or PC is assigned to this employee in Assets")).toBeVisible();
+    await page.keyboard.press("Escape");
+    console.assertClean();
+  });
+
   test("each form draws on one A4 sheet, and the list and profile show them", async ({ page }) => {
     const console = watchConsole(page);
     const nora = ((await (await page.request.get("/api/employees")).json()) as { id: number; name: string }[]).find((e) => e.name === "Nora Al-Otaibi")!;

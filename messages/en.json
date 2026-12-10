@@ -1097,7 +1097,9 @@
     "edit": "Edit",
     "printHint": "Print sends the sheet alone to the printer. To keep a PDF, choose \"Save as PDF\" as the printer in the print window.",
     "filled": "Filled in by {by}, {date}",
-    "clear": "Clear"
+    "clear": "Clear",
+    "noComputer": "No laptop or PC is assigned to this employee in Assets: choose one, or fill in the type below.",
+    "moreComputers": "{count} computers are assigned to this employee: {name} was chosen. Choose another if needed."
   },
   "assets": {
     "title": "Assets",
