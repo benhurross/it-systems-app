@@ -373,7 +373,7 @@ function MaintenanceFields() {
   const t = useTranslations("itForms");
   const lookups = useLookups();
   const { data: assets = [] } = useApi<Asset[]>("/assets");
-  const { control, setValue } = useFormContext<Values>();
+  const { control, setValue, getValues } = useFormContext<Values>();
   // The computer chosen fills in its type and maker, in place of what another computer had put there.
   const fillAsset = (a: Asset) => {
     setValue("data.assetType", a.type === "laptop" ? "laptop" : "pc", { shouldDirty: true });
@@ -386,7 +386,17 @@ function MaintenanceFields() {
   const chooseComputer = useEffectEvent((id: number | null) => {
     if (id === null || (id === opened && opened !== null) || assets.length === 0) return;
     const [first] = computersOf(assets, id);
-    if (first) setValue("assetId", first.id, { shouldDirty: true });
+    if (first) {
+      setValue("assetId", first.id, { shouldDirty: true });
+      return;
+    }
+    // None of their own: what the last employee's computer filled in goes, so it is not taken for theirs.
+    const current = assets.find((a) => a.id === getValues("assetId"));
+    if (current && current.assignedTo !== id) {
+      setValue("assetId", null, { shouldDirty: true });
+      setValue("data.assetType", "", { shouldDirty: true });
+      setValue("data.manufacturer", "", { shouldDirty: true });
+    }
   });
   useEffect(() => chooseComputer(employeeId), [employeeId, assets.length]);
   // Said under the asset: when the employee holds no computer, or more than the one chosen.

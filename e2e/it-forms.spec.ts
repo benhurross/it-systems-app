@@ -53,10 +53,21 @@ test.describe("IT forms", () => {
     await expect(dialog.getByRole("combobox", { name: /Asset/ })).toContainText("DT-007");
     await expect(dialog.getByRole("radio", { name: "PC" })).toBeChecked();
     await expect(dialog.getByLabel("Manufacturer")).toHaveValue("HP");
+    // Another employee: their computer replaces hers.
+    await dialog.getByRole("combobox", { name: /Employee/ }).first().click();
+    await page.getByRole("option", { name: "Ahmed Kareem", exact: true }).click();
+    await expect(dialog.getByLabel("Employee Name")).toHaveValue("Ahmed Kareem");
+    await expect(dialog.getByRole("combobox", { name: /Asset/ })).toContainText("LT-008");
+    await expect(dialog.getByRole("radio", { name: "Laptop" })).toBeChecked();
+    await expect(dialog.getByLabel("Manufacturer")).toHaveValue("Dell");
     // Someone holding no computer: said, and the form left for IT to fill in.
     await dialog.getByRole("combobox", { name: /Employee/ }).first().click();
     await page.getByRole("option", { name: "Rakan Al-Sulami", exact: true }).click();
     await expect(dialog.getByText("No laptop or PC is assigned to this employee in Assets")).toBeVisible();
+    // Ahmed's laptop is not taken for Rakan's.
+    await expect(dialog.getByRole("combobox", { name: /Asset/ })).not.toContainText("LT-008");
+    await expect(dialog.getByRole("radio", { name: "Laptop" })).not.toBeChecked();
+    await expect(dialog.getByLabel("Manufacturer")).toHaveValue("");
     await page.keyboard.press("Escape");
     console.assertClean();
   });
