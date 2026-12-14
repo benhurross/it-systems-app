@@ -1,7 +1,8 @@
 "use client";
 
-import { PhoneCall, PhoneOff, Phone as PhoneIcon, RefreshCw, Router, Star } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { LayoutGrid, List, PhoneCall, PhoneOff, Phone as PhoneIcon, RefreshCw, Router, Star } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useCurrentUser } from "@/components/app-shell/current-user";
 import { columnHelper, DataTable } from "@/components/data-table";
@@ -12,7 +13,9 @@ import { StatusBadge, type Tone } from "@/components/status-badge";
 import { Alert as Notice, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useApi, useApiMutation } from "@/hooks/use-api";
 import { useFormat } from "@/hooks/use-format";
 import { Link } from "@/i18n/navigation";
@@ -40,6 +43,8 @@ export default function TelephonyPage() {
     onSuccess: (r) => (r.synced ? toast.success(t("refreshed", { count: r.extensions ?? 0 })) : toast.error(r.error ?? t("notConfigured"))),
   });
   const important = useApiMutation((p: Phone) => api(`/telephony/phones/${p.id}`, { method: "PATCH", body: { important: !p.important } }));
+  const [view, setView] = useView();
+  const [openId, setOpenId] = useState<number | null>(null);
   const phones = (data?.phones ?? []).toSorted((a, b) => ORDER[a.state] - ORDER[b.state] || Number(b.important) - Number(a.important) || a.extension.localeCompare(b.extension, undefined, { numeric: true }));
   const count = (s: Phone["state"]) => phones.filter((p) => p.state === s).length;
 
@@ -150,6 +155,33 @@ export default function TelephonyPage() {
             data={phones}
             columns={columns}
             pageSize={50}
+            toolbar={
+              <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={(v) => v && setView(v as View)} aria-label={t("view")}>
+                <ToggleGroupItem value="cards">
+                  <LayoutGrid />
+                  {t("cards")}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="table">
+                  <List />
+                  {t("table")}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            }
+            cards={
+              view === "cards"
+                ? (rows) => (
+                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3" data-phone-cards>
+                      {rows
+                        .toSorted((a, b) => a.extension.localeCompare(b.extension, undefined, { numeric: true }))
+                        .map((p) => (
+                          <li key={p.id}>
+                            <PhoneCard phone={p} onOpen={() => setOpenId(p.id)} />
+                          </li>
+                        ))}
+                    </ul>
+                  )
+                : undefined
+            }
             facets={[{ column: "state", label: t("status"), options: STATES.map((s) => ({ value: s, label: t(`states.${s}`) })) }]}
             csv={{
               filename: "phones.csv",
@@ -187,7 +219,142 @@ export default function TelephonyPage() {
           </Card>
         </div>
       )}
+      {openId !== null && phones.some((p) => p.id === openId) && (
+        <PhoneSheet phone={phones.find((p) => p.id === openId)!} admin={admin} onImportant={() => important.mutate(phones.find((p) => p.id === openId)!)} onClose={() => setOpenId(null)} />
+      )}
     </>
+  );
+}
+
+type View = "cards" | "table";
+
+/** Cards or the table, remembered in this browser; cards to begin with. */
+function useView() {
+  const [view, setView] = useState<View>("cards");
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this browser after the first render
+      if (localStorage.getItem("telephony-view") === "table") setView("table");
+    } catch {
+      // Storage closed: cards.
+    }
+  }, []);
+  return [
+    view,
+    (next: View) => {
+      setView(next);
+      try {
+        localStorage.setItem("telephony-view", next);
+      } catch {
+        // Kept for this visit only.
+      }
+    },
+  ] as const;
+}
+
+/** Each state's colours on a card: its number's frame, its name, its dot and its ground. */
+const CARD: Record<Phone["state"], { box: string; name: string; dot: string; ground: string }> = {
+  online: { box: "border-success text-success", name: "text-success", dot: "bg-success", ground: "bg-success/10 border-success/25" },
+  unreachable: { box: "border-danger text-danger", name: "text-danger", dot: "bg-danger", ground: "bg-danger/10 border-danger/25" },
+  offline: { box: "border-muted-foreground/60 text-muted-foreground", name: "text-muted-foreground", dot: "bg-muted-foreground", ground: "bg-muted/50 border-border" },
+};
+
+/** A phone at a glance: its extension framed in its state's colour, its name and address, and its state. */
+function PhoneCard({ phone, onOpen }: { phone: Phone; onOpen: () => void }) {
+  const t = useTranslations("telephony");
+  const look = CARD[phone.state];
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-phone={phone.extension}
+      data-state={phone.state}
+      aria-label={t("cardLabel", { extension: phone.extension, name: phone.name || "—", state: t(`states.${phone.state}`) })}
+      className={cn("flex w-full min-w-0 items-center gap-3 rounded-xl border p-2.5 text-start transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", look.ground)}
+    >
+      <span className={cn("grid h-11 min-w-11 shrink-0 place-items-center rounded-lg border-2 px-1 font-mono text-lg font-semibold tabular-nums", look.box)}>{phone.extension}</span>
+      <span className="min-w-0 flex-1">
+        <span className={cn("flex items-center gap-1 font-medium break-words", look.name)}>
+          {phone.name || "—"}
+          {phone.important && <Star className="size-3.5 shrink-0 fill-warning text-warning" aria-hidden />}
+        </span>
+        <span className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
+          <span dir="ltr" className="font-mono">
+            {phone.ip ?? "—"}
+          </span>
+          <span className="inline-flex items-center gap-1 font-semibold">
+            <span aria-hidden className={cn("size-2 rounded-full", look.dot)} />
+            {t(`states.${phone.state}`)}
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** One phone in full, from its card: what the table shows, its links, and marking it important. */
+function PhoneSheet({ phone, admin, onImportant, onClose }: { phone: Phone; admin: boolean; onImportant: () => void; onClose: () => void }) {
+  const t = useTranslations("telephony");
+  const format = useFormat();
+  const locale = useLocale();
+  const fact = (label: string, value: React.ReactNode) => (
+    <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-2 py-1.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{value}</dd>
+    </div>
+  );
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side={locale === "ar" ? "left" : "right"} className="w-full overflow-y-auto data-[side=left]:sm:max-w-md data-[side=right]:sm:max-w-md" data-phone-sheet>
+        <SheetHeader className="pe-12">
+          <SheetTitle>{t("sheetTitle", { extension: phone.extension, name: phone.name || "—" })}</SheetTitle>
+          <SheetDescription>
+            <StatusBadge tone={TONE[phone.state]}>{t(`states.${phone.state}`)}</StatusBadge>
+          </SheetDescription>
+        </SheetHeader>
+        <dl className="divide-y px-4 text-sm">
+          {fact(
+            t("name"),
+            phone.employeeId ? (
+              <Link href={`/people/directory/${phone.employeeId}`} className="text-primary hover:underline">
+                {phone.name}
+              </Link>
+            ) : (
+              phone.name || "—"
+            ),
+          )}
+          {fact(
+            t("ip"),
+            phone.ip ? (
+              <span dir="ltr" className="font-mono">
+                {phone.assetId ? (
+                  <Link href={`/assets/${phone.assetId}`} className="text-primary hover:underline">
+                    {phone.ip}
+                  </Link>
+                ) : (
+                  phone.ip
+                )}
+              </span>
+            ) : (
+              "—"
+            ),
+          )}
+          {fact(t("model"), phone.userAgent ?? "—")}
+          {fact(t("response"), phone.latencyMs !== null ? `${format.number(phone.latencyMs)} ms` : "—")}
+          {fact(t("lastSeen"), phone.lastSeenAt ? format.dateTime(phone.lastSeenAt) : t("never"))}
+          {fact(t("last24"), <Strip history={phone.history} label={t("historyOf", { extension: phone.extension })} />)}
+        </dl>
+        {admin && (
+          <div className="px-4 pb-6">
+            <Button variant={phone.important ? "secondary" : "outline"} aria-pressed={phone.important} onClick={onImportant}>
+              <Star className={cn(phone.important && "fill-warning text-warning")} />
+              {phone.important ? t("isImportant") : t("makeImportant")}
+            </Button>
+            <p className="mt-2 text-xs text-muted-foreground">{t("importantHint")}</p>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
 

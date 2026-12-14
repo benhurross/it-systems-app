@@ -43,18 +43,40 @@ test("the phone system is connected, and its phones show with their names, addre
     await page.goto("/en/network/telephony");
     await page.getByRole("button", { name: "Refresh now" }).click();
     await expect(page.getByText("Read 3 extensions from the phone system.")).toBeVisible();
+    // Cards first, by extension: each framed in its state's colour.
+    const cards = page.locator("[data-phone-cards] [data-phone]");
+    await expect(cards).toHaveCount(3);
+    await expect(cards.nth(0)).toHaveAttribute("data-phone", "101");
+    const card = (ext: string) => page.locator(`[data-phone='${ext}']`);
+    await expect(card("101")).toContainText("Front Desk");
+    await expect(card("101")).toContainText("192.168.220.21");
+    await expect(card("101")).toHaveAttribute("data-state", "online");
+    await expect(card("102")).toContainText("Not answering");
+    await expect(card("103")).toContainText("Not registered");
+    // The status filter works on the cards too.
+    await page.getByRole("button", { name: "Status" }).click();
+    await page.getByRole("menuitemcheckbox", { name: /Not answering/ }).click();
+    await page.keyboard.press("Escape");
+    await expect(cards).toHaveCount(1);
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(cards).toHaveCount(3);
+
+    // A card opens the phone in full; the server room's phone is made important there.
+    await card("102").click();
+    const sheet = page.locator("[data-phone-sheet]");
+    await expect(sheet).toContainText("192.168.220.22");
+    await sheet.getByRole("button", { name: "Mark as important" }).click();
+    await expect(sheet.getByRole("button", { name: /Important: IT is told/ })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+
+    // The table, remembered for the next visit.
+    await page.getByRole("radio", { name: "Table" }).click();
     const row = (ext: string) => page.getByRole("row").filter({ has: page.getByRole("cell", { name: ext, exact: true }) });
-    await expect(row("101")).toContainText("Front Desk");
-    await expect(row("101")).toContainText("192.168.220.21");
     await expect(row("101")).toContainText("Yealink SIP-T21P_E2");
     await expect(row("101")).toContainText("Online");
-    await expect(row("102")).toContainText("Not answering");
-    await expect(row("103")).toContainText("Not registered");
-
-    // The server room's phone is important: IT is told when it goes offline.
-    const star = row("102").getByRole("button", { name: /Mark extension 102 as important/ });
-    await star.click();
     await expect(row("102").getByRole("button", { name: /Extension 102 is important/ })).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    await expect(row("103")).toContainText("Not registered");
   } finally {
     // Disconnected again, so no other test reads a phone system that is gone.
     await page.request.put("/api/settings/telephony", { data: { enabled: false, host: "", port: 5038, username: "", password: null, subnet: "" } });

@@ -3507,6 +3507,14 @@
     "notYet": "Not read yet.",
     "refresh": "Refresh now",
     "refreshed": "Read {count} extensions from the phone system.",
-    "straysNoSubnet": "Set the phones' network in Settings → Telephony (such as 192.168.220.0/24) to look for devices on it that no extension is registered from."
+    "straysNoSubnet": "Set the phones' network in Settings → Telephony (such as 192.168.220.0/24) to look for devices on it that no extension is registered from.",
+    "view": "View",
+    "cards": "Cards",
+    "table": "Table",
+    "cardLabel": "Extension {extension}, {name}: {state}",
+    "sheetTitle": "{extension} · {name}",
+    "isImportant": "Important: IT is told when it goes offline",
+    "makeImportant": "Mark as important",
+    "importantHint": "When an important phone is offline two checks in a row, Admins and IT Admins are told by the bell and email, and again when it is back."
   }
 }

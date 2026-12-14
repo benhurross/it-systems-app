@@ -89,6 +89,7 @@ export function DataTable<T extends RowData>({
   loading,
   pageSize = 20,
   initialSort,
+  cards,
 }: {
   data: T[];
   // Accessor columns carry their own value types, so the list is typed loosely here.
@@ -103,6 +104,8 @@ export function DataTable<T extends RowData>({
   loading?: boolean;
   pageSize?: number;
   initialSort?: { id: string; desc: boolean };
+  /** Another view of the same rows: every row the filters leave, all at once, in place of the table. */
+  cards?: (rows: T[]) => ReactNode;
 }) {
   const t = useTranslations();
   const format = useFormat();
@@ -175,6 +178,14 @@ export function DataTable<T extends RowData>({
         </div>
       </div>
 
+      {cards ? (
+        filtered.length === 0 ? (
+          <p className="rounded-lg border bg-card py-10 text-center text-sm text-muted-foreground">{loading ? t("common.loading") : data.length === 0 ? t("table.empty") : t("table.noMatches")}</p>
+        ) : (
+          cards(filtered.map((r) => r.original))
+        )
+      ) : (
+      <>
       <div className="overflow-hidden rounded-lg border bg-card shadow-glass glass-sheen">
         <Table>
           <TableHeader>
@@ -271,6 +282,8 @@ export function DataTable<T extends RowData>({
           </Button>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
