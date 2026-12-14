@@ -239,3 +239,21 @@ export function siteEmail(p: {
     note: t("email.site.note"),
   }));
 }
+
+/** An important phone has gone offline, or is back. */
+export function phoneEmail(kind: "phone_down" | "phone_up", p: { extension: string; name: string; ip: string | null; at: Date; open: (locale: Locale) => string }) {
+  return bilingual((t, locale) => {
+    const who = p.name ? `${p.extension} ${p.name}` : p.extension;
+    return {
+      subject: t(`email.phone.${kind}.subject`, { who }),
+      heading: t(`email.phone.${kind}.heading`, { who }),
+      paragraphs: [t(`email.phone.${kind}.body`, { time: formatDateTime(p.at, locale) })],
+      details: [
+        [t("email.phone.facts.extension"), p.extension],
+        [t("email.phone.facts.name"), p.name || "—"],
+        [t("email.phone.facts.ip"), p.ip ?? "—"],
+      ],
+      buttons: [{ label: t("email.phone.open"), href: p.open(locale), primary: true }],
+    };
+  });
+}

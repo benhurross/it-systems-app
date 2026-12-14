@@ -19,6 +19,7 @@ import type * as lookups from "@/server/services/lookups";
 import type * as me from "@/server/services/me";
 import type * as rooms from "@/server/services/rooms";
 import type * as siteWatch from "@/server/services/site-watch";
+import type * as telephony from "@/server/services/telephony";
 import type * as mailConfig from "@/server/mail/config";
 import type * as outbox from "@/server/mail/outbox";
 import type * as monitoring from "@/server/services/monitoring";
@@ -82,6 +83,8 @@ export type Alert = Item<typeof monitoring.listAlerts>;
 export type WatchedPage = Item<typeof siteWatch.listPages>;
 export type SiteAlert = WatchedPage["alerts"][number];
 export type PageSnapshot = Result<typeof siteWatch.snapshot>;
+export type TelephonyStatus = Result<typeof telephony.telephonyStatus>;
+export type Phone = TelephonyStatus["phones"][number];
 export type DailyChecklist = {
   date: string;
   items: Item<typeof dailyChecks.dailyChecklist>[];

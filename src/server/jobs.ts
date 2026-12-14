@@ -1,6 +1,7 @@
 import { deliverPending, pruneOutbox } from "./mail/outbox";
 import { pruneNotifications } from "./services/notifications";
 import { pruneSiteHistory, runSiteChecks } from "./services/site-watch";
+import { pruneTelephony, runTelephony } from "./services/telephony";
 import { autoCloseResolved } from "./services/respond";
 import { remindDueTasks } from "./services/team";
 import { failureLog } from "./loop-errors";
@@ -25,12 +26,15 @@ export function startJobs() {
       // The website: each page every few minutes, and reminders of alerts nobody has acknowledged;
       // before the emails go, so its alerts leave in the same minute.
       await runSiteChecks();
+      // The phones, from the phone system, each minute.
+      await runTelephony();
       await deliverPending();
       if (Date.now() - lastPrune >= DAY_MS) {
         lastPrune = Date.now();
         await pruneOutbox();
         await pruneNotifications(new Date());
         await pruneSiteHistory();
+        await pruneTelephony();
       }
       log.succeeded();
     } catch (error) {

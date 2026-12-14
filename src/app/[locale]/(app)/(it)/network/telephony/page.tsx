@@ -1,0 +1,203 @@
+"use client";
+
+import { PhoneCall, PhoneOff, Phone as PhoneIcon, RefreshCw, Router, Star } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { useCurrentUser } from "@/components/app-shell/current-user";
+import { columnHelper, DataTable } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
+import { NetworkHeader } from "@/components/network/network-header";
+import { StatCard } from "@/components/stat-card";
+import { StatusBadge, type Tone } from "@/components/status-badge";
+import { Alert as Notice, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useApi, useApiMutation } from "@/hooks/use-api";
+import { useFormat } from "@/hooks/use-format";
+import { Link } from "@/i18n/navigation";
+import { api } from "@/lib/api";
+import type { Phone, TelephonyStatus } from "@/lib/api-types";
+import { can } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
+
+const col = columnHelper<Phone>();
+const STATES = ["online", "unreachable", "offline"] as const;
+const TONE: Record<Phone["state"], Tone> = { online: "success", unreachable: "danger", offline: "neutral" };
+/** Trouble first. */
+const ORDER: Record<Phone["state"], number> = { unreachable: 0, offline: 1, online: 2 };
+
+/**
+ * The IP phones, as the phone system (Elastix) reports them each minute: extension, phonebook name,
+ * address, model and whether it answers, with its last day; and what else answers on their network.
+ */
+export default function TelephonyPage() {
+  const t = useTranslations("telephony");
+  const format = useFormat();
+  const admin = can(useCurrentUser().role, "settings");
+  const { data, isLoading } = useApi<TelephonyStatus>("/telephony", { refetchInterval: 30_000 });
+  const refresh = useApiMutation(() => api<{ synced: boolean; error?: string; extensions?: number }>("/telephony/refresh", { method: "POST" }), {
+    onSuccess: (r) => (r.synced ? toast.success(t("refreshed", { count: r.extensions ?? 0 })) : toast.error(r.error ?? t("notConfigured"))),
+  });
+  const important = useApiMutation((p: Phone) => api(`/telephony/phones/${p.id}`, { method: "PATCH", body: { important: !p.important } }));
+  const phones = (data?.phones ?? []).toSorted((a, b) => ORDER[a.state] - ORDER[b.state] || Number(b.important) - Number(a.important) || a.extension.localeCompare(b.extension, undefined, { numeric: true }));
+  const count = (s: Phone["state"]) => phones.filter((p) => p.state === s).length;
+
+  const columns = [
+    col.accessor("extension", { header: t("extension"), cell: (info) => <span className="font-mono font-semibold">{info.getValue()}</span> }),
+    col.accessor("name", {
+      header: t("name"),
+      cell: ({ row: { original: p } }) =>
+        p.employeeId ? (
+          <Link href={`/people/directory/${p.employeeId}`} className="font-medium break-words hover:text-primary">
+            {p.name}
+          </Link>
+        ) : (
+          <span className="break-words">{p.name || "—"}</span>
+        ),
+    }),
+    col.accessor("ip", {
+      header: t("ip"),
+      cell: ({ row: { original: p } }) =>
+        p.ip ? (
+          <span dir="ltr" className="font-mono text-xs">
+            {p.assetId ? (
+              <Link href={`/assets/${p.assetId}`} className="hover:text-primary" title={p.assetName ?? undefined}>
+                {p.ip}
+              </Link>
+            ) : (
+              p.ip
+            )}
+          </span>
+        ) : (
+          "—"
+        ),
+    }),
+    col.accessor("userAgent", { header: t("model"), cell: (info) => <span className="block max-w-56 text-xs break-words text-muted-foreground">{info.getValue() ?? "—"}</span> }),
+    col.accessor("state", { header: t("status"), filterFn: "arrHas", cell: (info) => <StatusBadge tone={TONE[info.getValue()]}>{t(`states.${info.getValue()}`)}</StatusBadge> }),
+    col.accessor("latencyMs", { header: t("response"), cell: (info) => (info.getValue() !== null ? `${format.number(info.getValue()!)} ms` : "—") }),
+    col.accessor((p) => (p.lastSeenAt ? new Date(p.lastSeenAt).getTime() : 0), {
+      id: "lastSeen",
+      header: t("lastSeen"),
+      cell: ({ row: { original: p } }) => <span className="text-xs whitespace-nowrap text-muted-foreground">{p.lastSeenAt ? format.relative(p.lastSeenAt) : t("never")}</span>,
+    }),
+    col.display({ id: "history", header: t("last24"), cell: ({ row: { original: p } }) => <Strip history={p.history} label={t("historyOf", { extension: p.extension })} /> }),
+    col.display({
+      id: "important",
+      header: () => <span className="sr-only">{t("important")}</span>,
+      cell: ({ row: { original: p } }) =>
+        admin ? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-pressed={p.important}
+            aria-label={t(p.important ? "unmarkImportant" : "markImportant", { extension: p.extension })}
+            title={t(p.important ? "unmarkImportant" : "markImportant", { extension: p.extension })}
+            onClick={() => important.mutate(p)}
+          >
+            <Star className={cn(p.important && "fill-warning text-warning")} />
+          </Button>
+        ) : p.important ? (
+          <Star className="size-4 fill-warning text-warning" aria-label={t("important")} />
+        ) : null,
+    }),
+  ];
+
+  return (
+    <>
+      <NetworkHeader />
+      {isLoading || !data ? (
+        <Skeleton className="h-64 w-full" />
+      ) : !data.configured ? (
+        <EmptyState
+          icon={PhoneCall}
+          title={t("notConfigured")}
+          description={t("notConfiguredHint")}
+          action={
+            admin && (
+              <Button asChild>
+                <Link href="/settings/telephony">{t("connect")}</Link>
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <div className="space-y-6">
+          {data.error && (
+            <Notice variant="destructive">
+              <AlertDescription>{data.error}</AlertDescription>
+            </Notice>
+          )}
+          {!data.enabled && (
+            <Notice>
+              <AlertDescription>{t("paused")}</AlertDescription>
+            </Notice>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">{data.syncedAt ? t("updated", { time: format.relative(data.syncedAt) }) : t("notYet")}</p>
+            <Button variant="outline" onClick={() => refresh.mutate(undefined)} disabled={refresh.isPending}>
+              <RefreshCw className={cn(refresh.isPending && "animate-spin")} />
+              {t("refresh")}
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <StatCard label={t("phones")} value={format.number(phones.length)} icon={PhoneIcon} />
+            <StatCard label={t("states.online")} value={format.number(count("online"))} icon={PhoneCall} />
+            <StatCard label={t("notAnswering")} value={format.number(count("unreachable") + count("offline"))} hint={t("notAnsweringHint", { unreachable: count("unreachable"), offline: count("offline") })} icon={PhoneOff} />
+            <StatCard label={t("strays")} value={format.number(data.strays.length)} hint={data.subnet || t("noSubnet")} icon={Router} />
+          </div>
+          <DataTable
+            data={phones}
+            columns={columns}
+            pageSize={50}
+            facets={[{ column: "state", label: t("status"), options: STATES.map((s) => ({ value: s, label: t(`states.${s}`) })) }]}
+            csv={{
+              filename: "phones.csv",
+              columns: [
+                { header: t("extension"), value: (p) => p.extension },
+                { header: t("name"), value: (p) => p.name },
+                { header: t("ip"), value: (p) => p.ip ?? "" },
+                { header: t("model"), value: (p) => p.userAgent ?? "" },
+                { header: t("status"), value: (p) => t(`states.${p.state}`) },
+              ],
+            }}
+          />
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("strays")}</CardTitle>
+              <CardDescription>{data.subnet ? t("straysHint", { subnet: data.subnet }) : t("straysNoSubnet")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {data.strays.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{data.sweptAt ? t("noStrays") : t("notSwept")}</p>
+              ) : (
+                <ul className="divide-y text-sm" data-strays>
+                  {data.strays.map((s) => (
+                    <li key={s.ip} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <span dir="ltr" className="font-mono">
+                        {s.ip}
+                        {s.hostname && <span className="ms-2 text-xs text-muted-foreground">{s.hostname}</span>}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{t("firstSeen", { time: format.relative(s.firstSeenAt) })}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A phone's last 24 hours, an hour to a bar: green when it answered, red when not, amber when both. */
+function Strip({ history, label }: { history: Phone["history"]; label: string }) {
+  return (
+    <span className="flex h-4 w-28 gap-px" role="img" aria-label={label}>
+      {history.map((h, i) => (
+        <span key={i} className={cn("flex-1 rounded-[1px]", h === "up" ? "bg-success/70" : h === "down" ? "bg-danger" : h === "mixed" ? "bg-warning" : "bg-muted")} />
+      ))}
+    </span>
+  );
+}

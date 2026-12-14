@@ -456,6 +456,27 @@ export const roomRename = z.object({
 });
 export const roomRef = roomRename.pick({ room: true, planId: true });
 
+/**
+ * The phone system's Manager Interface (Asterisk AMI, as on Elastix): where it is, the read-only
+ * user, and the phones' network to look over. A blank password keeps the saved one.
+ */
+export const telephonySettings = z.object({
+  enabled: z.boolean(),
+  host: z
+    .string()
+    .trim()
+    .max(200)
+    .regex(/^[A-Za-z0-9.-]*$/, "Enter an IP address or host name"),
+  port: z.coerce.number().int().min(1).max(65535),
+  username: z.string().trim().max(100),
+  password: z.string().max(200).nullish().transform((v) => v || null),
+  subnet: z
+    .string()
+    .trim()
+    .regex(/^(\d{1,3}\.){3}\d{1,3}\/(2[4-9]|3[0-2])$/, "Enter a network such as 192.168.220.0/24")
+    .or(z.literal("")),
+});
+
 /** Website watch: on or off, how often each page is checked, and the words that should never be on it. */
 export const siteWatchSettings = z.object({
   enabled: z.boolean(),

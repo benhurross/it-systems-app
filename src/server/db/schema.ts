@@ -1305,3 +1305,50 @@ export const siteAlerts = pgTable(
   },
   (t) => [index().on(t.pageId, t.status)],
 );
+
+/**
+ * An extension on the phone system (Elastix), as its Manager Interface reports it: the phonebook
+ * name, the IP the phone registered from, the phone's model, and whether it answers. Read every
+ * minute; IT marks the ones whose going offline should be told.
+ */
+export const phones = pgTable("phones", {
+  id: id(),
+  extension: text().notNull().unique(),
+  name: text().notNull().default(""),
+  ip: text(),
+  technology: text().$type<"sip" | "pjsip">().notNull().default("sip"),
+  userAgent: text(),
+  /** online: registered and answering; unreachable: registered but not answering; offline: not registered. */
+  state: text().$type<"online" | "unreachable" | "offline">().notNull().default("offline"),
+  latencyMs: integer(),
+  /** Checks in a row not online; an important phone is told down at two. */
+  failures: integer().notNull().default(0),
+  important: boolean().notNull().default(false),
+  /** Told down and not yet told back up. */
+  alerted: boolean().notNull().default(false),
+  lastSeenAt: timestamp({ withTimezone: true }),
+  checkedAt: timestamp({ withTimezone: true }),
+});
+
+/** Each minute's state of each phone, for its last day on the Telephony page. */
+export const phoneChecks = pgTable(
+  "phone_checks",
+  {
+    id: id(),
+    phoneId: integer()
+      .notNull()
+      .references(() => phones.id, { onDelete: "cascade" }),
+    checkedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    online: boolean().notNull(),
+    latencyMs: integer(),
+  },
+  (t) => [index().on(t.phoneId, t.checkedAt)],
+);
+
+/** Addresses answering on the phones' network that no extension is registered from. */
+export const phoneStrays = pgTable("phone_strays", {
+  ip: text().primaryKey(),
+  hostname: text(),
+  firstSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});

@@ -495,7 +495,9 @@
       "team_returned": "Team task sent back",
       "device_down": "Device down",
       "device_up": "Device back up",
-      "site_alert": "Website alert"
+      "site_alert": "Website alert",
+      "phone_down": "Phone offline",
+      "phone_up": "Phone back"
     },
     "attachmentKind": {
       "invoice": "Invoice",
@@ -563,7 +565,8 @@
       "labelPrinter": "Label printer",
       "tools": "Tools",
       "api": "API access",
-      "rooms": "Rooms"
+      "rooms": "Rooms",
+      "telephony": "Telephony"
     },
     "users": {
       "add": "Add user",
@@ -865,6 +868,32 @@
       "newName": "New name",
       "renameHint": "{assets, plural, =0 {No assets} one {# asset} other {# assets}} and {outlets, plural, =0 {no wall points} one {# wall point} other {# wall points}} will be in the renamed room.",
       "drawnHint": "It stays where it is on the floor plan, so its assets still show there; the drawing itself keeps its own label."
+    },
+    "telephony": {
+      "title": "Phone system",
+      "description": "The app reads the extensions, their phonebook names, the IP each phone registered from and whether it answers, from the phone system's Manager Interface (Asterisk AMI, as on Elastix), every minute.",
+      "enabled": "Read the phone system",
+      "enabledHint": "Off: the Telephony page keeps the last list it read.",
+      "host": "Phone system address",
+      "hostHint": "The Elastix server's IP address or name.",
+      "port": "Port",
+      "username": "AMI user name",
+      "password": "AMI password",
+      "passwordSaved": "A password is saved: leave blank to keep it.",
+      "passwordNone": "No password saved yet.",
+      "subnet": "Phones' network",
+      "subnetHint": "Looked over every 15 minutes for devices no extension is registered from, such as 192.168.220.0/24. Leave blank to skip.",
+      "test": "Test the connection",
+      "testing": "Testing…",
+      "testOk": "Connected: {extensions} extensions, {online} online.",
+      "setupTitle": "On Elastix: a read-only user for the app",
+      "setupIntro": "Once, by the Elastix admin.",
+      "setup1": "1. In PBX → Tools → Asterisk File Editor, open manager_custom.conf and add (with a strong password of your own):",
+      "setupPassword": "A-STRONG-PASSWORD",
+      "setupServer": "IT-APP-SERVER-IP",
+      "setup2": "2. In PBX → Tools → Asterisk CLI, run: manager reload",
+      "setup3": "3. If the Elastix firewall is on, allow TCP port 5038 from the IT app server (Security → Firewall).",
+      "setupSafe": "This user can only read the extensions and their status: it cannot make or end calls or change anything, and only the IT app server may sign in with it."
     }
   },
   "months": {
@@ -1438,7 +1467,8 @@
     "tabs": {
       "status": "Status",
       "daily": "Daily checks",
-      "floorPlan": "Floor plan"
+      "floorPlan": "Floor plan",
+      "telephony": "Telephony"
     },
     "paused": "Automatic checks are paused.",
     "pausedAdmin": "Turn them on in Settings",
@@ -2265,6 +2295,24 @@
       "body": "Website watch found this at {time} on {url}.",
       "open": "Open website watch",
       "note": "You will be reminded every hour until someone acknowledges the alert."
+    },
+    "phone": {
+      "phone_down": {
+        "subject": "Phone offline: {who}",
+        "heading": "{who} is offline",
+        "body": "This phone has not answered the phone system since {time}. It is marked important, so IT is told."
+      },
+      "phone_up": {
+        "subject": "Phone back: {who}",
+        "heading": "{who} is back",
+        "body": "This phone answered the phone system again at {time}."
+      },
+      "facts": {
+        "extension": "Extension",
+        "name": "Name",
+        "ip": "IP address"
+      },
+      "open": "Open Telephony"
     }
   },
   "respond": {
@@ -3303,7 +3351,9 @@
       "project_changed": "{actor} changed the {field} of {project} to {value}",
       "project_update": "{actor} posted an update on {project}",
       "project_decision": "{actor} recorded a decision on {project}",
-      "site_alert": "Website alert on {page}: {finding}"
+      "site_alert": "Website alert on {page}: {finding}",
+      "phone_down": "Phone offline: {extension} {name}",
+      "phone_up": "Phone back: {extension} {name}"
     },
     "fields": {
       "status": "status",
@@ -3420,5 +3470,43 @@
       "hidden_code": "The page's own code now hides what it does ({tricks})."
     },
     "wordLines": "Lines with these words"
+  },
+  "telephony": {
+    "extension": "Ext.",
+    "name": "Name",
+    "ip": "IP address",
+    "model": "Phone model",
+    "status": "Status",
+    "response": "Response",
+    "lastSeen": "Last seen",
+    "never": "Never",
+    "last24": "Last 24 hours",
+    "historyOf": "Extension {extension}, last 24 hours",
+    "important": "Important",
+    "markImportant": "Mark extension {extension} as important: tell IT when it goes offline",
+    "unmarkImportant": "Extension {extension} is important: stop telling IT when it goes offline",
+    "states": {
+      "online": "Online",
+      "unreachable": "Not answering",
+      "offline": "Not registered"
+    },
+    "phones": "Phones",
+    "notAnswering": "Not answering or not registered",
+    "notAnsweringHint": "{unreachable} not answering, {offline} not registered",
+    "strays": "Other devices on the phone network",
+    "noSubnet": "No network set",
+    "straysHint": "Addresses on {subnet} that answer but no extension is registered from: a phone that lost its account, or something that should not be there. Checked every 15 minutes.",
+    "noStrays": "None: every device answering is a registered phone.",
+    "notSwept": "The network has not been checked yet.",
+    "firstSeen": "First seen {time}",
+    "notConfigured": "The phone system is not connected yet",
+    "notConfiguredHint": "Connect Elastix in Settings → Telephony, and its phones, their names and their status show here.",
+    "connect": "Connect the phone system",
+    "paused": "Reading the phone system is turned off in Settings → Telephony: this is the last list it gave.",
+    "updated": "Updated {time}, every minute",
+    "notYet": "Not read yet.",
+    "refresh": "Refresh now",
+    "refreshed": "Read {count} extensions from the phone system.",
+    "straysNoSubnet": "Set the phones' network in Settings → Telephony (such as 192.168.220.0/24) to look for devices on it that no extension is registered from."
   }
 }
