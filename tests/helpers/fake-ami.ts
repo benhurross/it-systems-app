@@ -8,7 +8,7 @@ export type FakePhone = { extension: string; name: string; ip: string | null; st
  * A stand-in for Asterisk's Manager Interface, answering the actions the app sends: Login, Logoff,
  * SIPpeers, SIPshowpeer, PJSIPShowEndpoints and PJSIPShowEndpoint. Its phones can be changed between reads.
  */
-export async function fakeAmi(options: { username?: string; secret?: string; phones: FakePhone[] }) {
+export async function fakeAmi(options: { username?: string; secret?: string; phones: FakePhone[]; asterisk14?: boolean }) {
   const user = options.username ?? "itapp";
   const secret = options.secret ?? "s3cret";
   const state = { phones: options.phones, logins: 0 };
@@ -16,7 +16,7 @@ export async function fakeAmi(options: { username?: string; secret?: string; pho
   const server: Server = createServer((socket) => {
     let authed = false;
     let buffer = "";
-    socket.write("Asterisk Call Manager/2.10.3\r\n");
+    socket.write(options.asterisk14 ? "Asterisk Call Manager/1.0\r\n" : "Asterisk Call Manager/2.10.3\r\n");
     socket.on("data", (chunk) => {
       buffer += chunk.toString("utf8");
       let end: number;
@@ -41,11 +41,11 @@ export async function fakeAmi(options: { username?: string; secret?: string; pho
             if (!authed) {
               socket.write(reply({ Response: "Error", ActionID: id, Message: "Permission denied" }));
             } else if (m.Action === "SIPpeers") {
-              let out = reply({ Response: "Success", ActionID: id, EventList: "start", Message: "Peer status list will follow" });
+              let out = reply(options.asterisk14 ? { Response: "Success", ActionID: id, Message: "Peer status list will follow" } : { Response: "Success", ActionID: id, EventList: "start", Message: "Peer status list will follow" });
               // A trunk too, which is not an extension.
               for (const p of [...sip, { extension: "provider-trunk", name: "", ip: "10.0.0.1", status: "OK (20 ms)" }])
                 out += reply({ Event: "PeerEntry", ActionID: id, ObjectName: p.extension, IPaddress: p.ip ?? "-none-", IPport: p.ip ? 5060 : 0, Status: p.status ?? (p.ip ? "OK (12 ms)" : "UNKNOWN") });
-              out += reply({ Event: "PeerlistComplete", ActionID: id, EventList: "Complete", ListItems: sip.length + 1 });
+              out += reply(options.asterisk14 ? { Event: "PeerlistComplete", ActionID: id, ListItems: sip.length + 1 } : { Event: "PeerlistComplete", ActionID: id, EventList: "Complete", ListItems: sip.length + 1 });
               socket.write(out);
             } else if (m.Action === "SIPshowpeer") {
               const p = sip.find((x) => x.extension === m.Peer);
@@ -54,6 +54,8 @@ export async function fakeAmi(options: { username?: string; secret?: string; pho
                   ? reply({ Response: "Success", ActionID: id, ObjectName: p.extension, Callerid: `"${p.name}" <${p.extension}>`, "Address-IP": p.ip ?? "(null)", "SIP-Useragent": p.agent ?? "", Status: p.status ?? "OK (12 ms)" })
                   : reply({ Response: "Error", ActionID: id, Message: "Peer not found" }),
               );
+            } else if (options.asterisk14 && m.Action?.startsWith("PJSIP")) {
+              socket.write(reply({ Response: "Error", ActionID: id, Message: "Invalid/unknown command" }));
             } else if (m.Action === "PJSIPShowEndpoints") {
               let out = reply({ Response: "Success", ActionID: id, EventList: "start", Message: "A listing of Endpoints follows" });
               for (const p of pj) out += reply({ Event: "EndpointList", ActionID: id, ObjectName: p.extension, DeviceState: p.ip ? "Not in use" : "Unavailable" });

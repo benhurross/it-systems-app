@@ -48,6 +48,22 @@ describe("reading the Manager Interface", () => {
   });
 });
 
+describe("an older phone system (Asterisk 1.4, as on Elastix 2 on CentOS 5)", () => {
+  it("is read the same: its lists without EventList markers, and PJSIP not there", async () => {
+    const old = await fakeAmi({ asterisk14: true, phones: [{ extension: "301", name: "Reception", ip: "192.168.220.31", status: "OK (4 ms)" }, { extension: "302", name: "Store", ip: null }] });
+    try {
+      const { withAmi, readPhones } = await import("@/server/telephony/ami");
+      const found = await withAmi({ host: "127.0.0.1", port: old.port, username: "itapp", password: "s3cret" }, readPhones);
+      expect(found).toEqual([
+        { extension: "301", name: "Reception", ip: "192.168.220.31", technology: "sip", userAgent: null, state: "online", latencyMs: 4 },
+        { extension: "302", name: "Store", ip: null, technology: "sip", userAgent: null, state: "offline", latencyMs: null },
+      ]);
+    } finally {
+      await old.close();
+    }
+  });
+});
+
 let ami: Awaited<ReturnType<typeof fakeAmi>>;
 let admin: Awaited<ReturnType<typeof asUser>>;
 beforeAll(async () => {
