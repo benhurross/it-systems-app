@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:net";
 import type { AddressInfo } from "node:net";
 
 /** A phone as the fake phone system knows it: chan_sip (Elastix 2) or PJSIP (Elastix 4). */
-export type FakePhone = { extension: string; name: string; ip: string | null; status?: string; agent?: string; pjsip?: boolean };
+export type FakePhone = { extension: string; name: string; ip: string | null; status?: string; agent?: string; pjsip?: boolean; nat?: string };
 
 /**
  * A stand-in for Asterisk's Manager Interface, answering the actions the app sends: Login, Logoff,
@@ -44,14 +44,23 @@ export async function fakeAmi(options: { username?: string; secret?: string; pho
               let out = reply(options.asterisk14 ? { Response: "Success", ActionID: id, Message: "Peer status list will follow" } : { Response: "Success", ActionID: id, EventList: "start", Message: "Peer status list will follow" });
               // A trunk too, which is not an extension.
               for (const p of [...sip, { extension: "provider-trunk", name: "", ip: "10.0.0.1", status: "OK (20 ms)" }])
-                out += reply({ Event: "PeerEntry", ActionID: id, ObjectName: p.extension, IPaddress: p.ip ?? "-none-", IPport: p.ip ? 5060 : 0, Status: p.status ?? (p.ip ? "OK (12 ms)" : "UNKNOWN") });
+                out += reply({ Event: "PeerEntry", ActionID: id, ObjectName: p.extension, IPaddress: ("nat" in p && p.nat) || p.ip || "-none-", IPport: p.ip ? 5060 : 0, Status: p.status ?? (p.ip ? "OK (12 ms)" : "UNKNOWN") });
               out += reply(options.asterisk14 ? { Event: "PeerlistComplete", ActionID: id, ListItems: sip.length + 1 } : { Event: "PeerlistComplete", ActionID: id, EventList: "Complete", ListItems: sip.length + 1 });
               socket.write(out);
             } else if (m.Action === "SIPshowpeer") {
               const p = sip.find((x) => x.extension === m.Peer);
               socket.write(
                 p
-                  ? reply({ Response: "Success", ActionID: id, ObjectName: p.extension, Callerid: `"${p.name}" <${p.extension}>`, "Address-IP": p.ip ?? "(null)", "SIP-Useragent": p.agent ?? "", Status: p.status ?? "OK (12 ms)" })
+                  ? reply({
+                      Response: "Success",
+                      ActionID: id,
+                      ObjectName: p.extension,
+                      Callerid: `"${p.name}" <${p.extension}>`,
+                      "Address-IP": p.nat ?? p.ip ?? "(null)",
+                      "Reg-Contact": p.ip ? `sip:${p.extension}@${p.ip}:5060` : "",
+                      "SIP-Useragent": p.agent ?? "",
+                      Status: p.status ?? "OK (12 ms)",
+                    })
                   : reply({ Response: "Error", ActionID: id, Message: "Peer not found" }),
               );
             } else if (options.asterisk14 && m.Action?.startsWith("PJSIP")) {

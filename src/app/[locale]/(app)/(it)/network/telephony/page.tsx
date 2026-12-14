@@ -73,6 +73,7 @@ export default function TelephonyPage() {
             ) : (
               p.ip
             )}
+            {p.via && <span className="block text-[0.7rem] text-muted-foreground">{t("viaShort", { via: p.via })}</span>}
           </span>
         ) : (
           "—"
@@ -170,7 +171,7 @@ export default function TelephonyPage() {
             cards={
               view === "cards"
                 ? (rows) => (
-                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3" data-phone-cards>
+                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--card-width)),1fr))] gap-2 [--card-width:14.5rem]" data-phone-cards>
                       {rows
                         .toSorted((a, b) => a.extension.localeCompare(b.extension, undefined, { numeric: true }))
                         .map((p) => (
@@ -270,20 +271,20 @@ function PhoneCard({ phone, onOpen }: { phone: Phone; onOpen: () => void }) {
       data-phone={phone.extension}
       data-state={phone.state}
       aria-label={t("cardLabel", { extension: phone.extension, name: phone.name || "—", state: t(`states.${phone.state}`) })}
-      className={cn("flex w-full min-w-0 items-center gap-3 rounded-xl border p-2.5 text-start transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", look.ground)}
+      className={cn("flex w-full min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 text-start transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", look.ground)}
     >
-      <span className={cn("grid h-11 min-w-11 shrink-0 place-items-center rounded-lg border-2 px-1 font-mono text-lg font-semibold tabular-nums", look.box)}>{phone.extension}</span>
+      <span className={cn("grid h-9 min-w-9 shrink-0 place-items-center rounded-md border-2 px-0.5 font-mono text-sm font-semibold tabular-nums", look.box)}>{phone.extension}</span>
       <span className="min-w-0 flex-1">
-        <span className={cn("flex items-center gap-1 font-medium break-words", look.name)}>
+        <span className={cn("flex items-center gap-1 text-[0.8125rem] leading-snug font-medium break-words", look.name)}>
           {phone.name || "—"}
-          {phone.important && <Star className="size-3.5 shrink-0 fill-warning text-warning" aria-hidden />}
+          {phone.important && <Star className="size-3 shrink-0 fill-warning text-warning" aria-hidden />}
         </span>
-        <span className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
-          <span dir="ltr" className="font-mono">
+        <span className="flex flex-wrap items-center justify-between gap-x-2 text-[0.65rem] leading-tight">
+          <span dir="ltr" className="tabular-nums">
             {phone.ip ?? "—"}
           </span>
-          <span className="inline-flex items-center gap-1 font-semibold">
-            <span aria-hidden className={cn("size-2 rounded-full", look.dot)} />
+          <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap">
+            <span aria-hidden className={cn("size-1.5 rounded-full", look.dot)} />
             {t(`states.${phone.state}`)}
           </span>
         </span>
@@ -339,6 +340,7 @@ function PhoneSheet({ phone, admin, onImportant, onClose }: { phone: Phone; admi
               "—"
             ),
           )}
+          {phone.via && fact(t("via"), <span dir="ltr" className="font-mono">{phone.via}</span>)}
           {fact(t("model"), phone.userAgent ?? "—")}
           {fact(t("response"), phone.latencyMs !== null ? `${format.number(phone.latencyMs)} ms` : "—")}
           {fact(t("lastSeen"), phone.lastSeenAt ? format.dateTime(phone.lastSeenAt) : t("never"))}

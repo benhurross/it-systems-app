@@ -13,7 +13,8 @@ test("the phone system is connected, and its phones show with their names, addre
   const ami = await fakeAmi({
     phones: [
       { extension: "101", name: "Front Desk", ip: "192.168.220.21", agent: "Yealink SIP-T21P_E2" },
-      { extension: "102", name: "Server Room", ip: "192.168.220.22", status: "UNREACHABLE" },
+      // Behind a router doing NAT: the phone system sees the router; the card shows the phone's own address.
+      { extension: "102", name: "Server Room", ip: "192.168.220.22", nat: "192.168.1.98", status: "UNREACHABLE" },
       { extension: "103", name: "Spare", ip: null },
     ],
   });
@@ -65,6 +66,7 @@ test("the phone system is connected, and its phones show with their names, addre
     await card("102").click();
     const sheet = page.locator("[data-phone-sheet]");
     await expect(sheet).toContainText("192.168.220.22");
+    await expect(sheet).toContainText("Reaches Elastix through192.168.1.98");
     await sheet.getByRole("button", { name: "Mark as important" }).click();
     await expect(sheet.getByRole("button", { name: /Important: IT is told/ })).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");

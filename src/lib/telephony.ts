@@ -51,7 +51,10 @@ export type PhoneState = "online" | "unreachable" | "offline";
 export type PhoneReading = {
   extension: string;
   name: string;
+  /** The phone's own address, as it says in its registration. */
   ip: string | null;
+  /** Where the phone system sees it come from, when not its own address: a router doing NAT between them. */
+  via: string | null;
   technology: "sip" | "pjsip";
   userAgent: string | null;
   state: PhoneState;
@@ -63,13 +66,20 @@ export const isExtension = (name: string) => /^\d{2,8}$/.test(name);
 
 const usable = (ip: string | undefined) => (ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && ip !== "0.0.0.0" ? ip : null);
 
+/** The address in a SIP contact (sip:105@192.168.220.21:5060;transport=udp). */
+const contactAddress = (uri: string | undefined) => usable(/@([\d.]+)/.exec(uri ?? "")?.[1]);
+
 /**
  * A chan_sip peer (Elastix 2): its SIPpeers entry and SIPshowpeer details. Status is "OK (12 ms)",
  * "LAGGED (900 ms)", "UNREACHABLE", "UNKNOWN" or "Unmonitored"; no address means not registered.
+ * The address the phone system sees is a router's when one does NAT between them; the phone's own
+ * is in the contact it registered (Reg-Contact), where the phone system keeps it.
  */
 export function sipPhone(entry: AmiMessage, details: AmiMessage | null): PhoneReading {
   const extension = entry.ObjectName;
-  const ip = usable(entry.IPaddress) ?? usable(details?.["Address-IP"]);
+  const seen = usable(entry.IPaddress) ?? usable(details?.["Address-IP"]);
+  const own = seen ? contactAddress(details?.["Reg-Contact"]) : null;
+  const ip = own ?? seen;
   const status = entry.Status ?? details?.Status ?? "";
   const latency = /\((\d+) ms\)/.exec(status);
   const state: PhoneState = !ip ? "offline" : /^(OK|LAGGED|Unmonitored)/i.test(status) ? "online" : "unreachable";
@@ -77,6 +87,7 @@ export function sipPhone(entry: AmiMessage, details: AmiMessage | null): PhoneRe
     extension,
     name: callerName(details?.Callerid, extension),
     ip,
+    via: own && seen !== own ? seen : null,
     technology: "sip",
     userAgent: details?.["SIP-Useragent"] || null,
     state,
@@ -90,13 +101,15 @@ export function sipPhone(entry: AmiMessage, details: AmiMessage | null): PhoneRe
  */
 export function pjsipPhone(extension: string, detail: AmiMessage | null, contacts: AmiMessage[]): PhoneReading {
   const contact = contacts.find((c) => /reachable/i.test(c.Status ?? "")) ?? contacts[0];
-  const ip = usable(/@([\d.]+)/.exec(contact?.URI ?? "")?.[1]);
+  const ip = contactAddress(contact?.URI);
+  const seen = usable(contact?.ViaAddress?.split(":")[0]);
   const reachable = /^reachable/i.test(contact?.Status ?? "") || /^(Created|Unknown)$/i.test(contact?.Status ?? "");
   const roundTrip = Number(contact?.RoundtripUsec);
   return {
     extension,
     name: callerName(detail?.Callerid, extension),
     ip,
+    via: ip && seen && seen !== ip ? seen : null,
     technology: "pjsip",
     userAgent: contact?.UserAgent || null,
     state: !ip ? "offline" : reachable ? "online" : "unreachable",

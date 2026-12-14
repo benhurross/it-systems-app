@@ -3515,6 +3515,8 @@
     "sheetTitle": "{extension} · {name}",
     "isImportant": "Important: IT is told when it goes offline",
     "makeImportant": "Mark as important",
-    "importantHint": "When an important phone is offline two checks in a row, Admins and IT Admins are told by the bell and email, and again when it is back."
+    "importantHint": "When an important phone is offline two checks in a row, Admins and IT Admins are told by the bell and email, and again when it is back.",
+    "via": "Reaches Elastix through",
+    "viaShort": "through {via}"
   }
 }

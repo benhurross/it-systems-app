@@ -18,28 +18,35 @@ export function startJobs() {
   if (server.jobsStarted) return;
   server.jobsStarted = true;
   let lastPrune = 0;
-  const log = failureLog("Background jobs");
-  const tick = async () => {
+  // Each job on its own: one failing (a website that times out, a database hiccup) never stops the others.
+  const logs = new Map<string, ReturnType<typeof failureLog>>();
+  const run = async (name: string, job: () => Promise<unknown>) => {
+    const log = logs.get(name) ?? logs.set(name, failureLog(`Background job: ${name}`)).get(name)!;
     try {
-      await autoCloseResolved();
-      await remindDueTasks();
-      // The website: each page every few minutes, and reminders of alerts nobody has acknowledged;
-      // before the emails go, so its alerts leave in the same minute.
-      await runSiteChecks();
-      // The phones, from the phone system, each minute.
-      await runTelephony();
-      await deliverPending();
-      if (Date.now() - lastPrune >= DAY_MS) {
-        lastPrune = Date.now();
+      await job();
+      log.succeeded();
+    } catch (error) {
+      // The next tick tries again.
+      log.failed(error);
+    }
+  };
+  const tick = async () => {
+    await run("closing resolved tickets", autoCloseResolved);
+    await run("task reminders", remindDueTasks);
+    // The website: each page every few minutes, and reminders of alerts nobody has acknowledged;
+    // before the emails go, so its alerts leave in the same minute.
+    await run("website watch", runSiteChecks);
+    // The phones, from the phone system, each minute.
+    await run("telephony", runTelephony);
+    await run("sending email", deliverPending);
+    if (Date.now() - lastPrune >= DAY_MS) {
+      lastPrune = Date.now();
+      await run("clearing old records", async () => {
         await pruneOutbox();
         await pruneNotifications(new Date());
         await pruneSiteHistory();
         await pruneTelephony();
-      }
-      log.succeeded();
-    } catch (error) {
-      // Keep going through a database outage; the next tick tries again.
-      log.failed(error);
+      });
     }
     setTimeout(tick, TICK_MS).unref();
   };

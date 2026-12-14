@@ -1316,6 +1316,8 @@ export const phones = pgTable("phones", {
   extension: text().notNull().unique(),
   name: text().notNull().default(""),
   ip: text(),
+  /** Where the phone system sees it come from, when a router does NAT in between. */
+  via: text(),
   technology: text().$type<"sip" | "pjsip">().notNull().default("sip"),
   userAgent: text(),
   /** online: registered and answering; unreachable: registered but not answering; offline: not registered. */

@@ -30,12 +30,18 @@ describe("reading the Manager Interface", () => {
       extension: "105",
       name: "Front Desk",
       ip: "192.168.220.21",
+      via: null,
       technology: "sip",
       userAgent: "Yealink SIP-T21P_E2 52.84.0.15",
       state: "online",
       latencyMs: 14,
     });
     expect(sipPhone({ ObjectName: "106", IPaddress: "192.168.220.22", Status: "UNREACHABLE" }, null).state).toBe("unreachable");
+    // Behind a router doing NAT: the phone system sees the router; the phone's own address is in its contact.
+    expect(sipPhone({ ObjectName: "110", IPaddress: "192.168.1.98", Status: "OK (5 ms)" }, { "Reg-Contact": "sip:110@192.168.220.45:5060;transport=udp" })).toMatchObject({
+      ip: "192.168.220.45",
+      via: "192.168.1.98",
+    });
     expect(sipPhone({ ObjectName: "107", IPaddress: "-none-", Status: "UNKNOWN" }, null)).toMatchObject({ state: "offline", ip: null });
     expect(pjsipPhone("201", { Callerid: '"Store" <201>' }, [{ URI: "sip:201@192.168.220.40:5060", Status: "Reachable", RoundtripUsec: "8500", UserAgent: "Grandstream GXP1610" }])).toMatchObject({
       name: "Store",
@@ -55,8 +61,8 @@ describe("an older phone system (Asterisk 1.4, as on Elastix 2 on CentOS 5)", ()
       const { withAmi, readPhones } = await import("@/server/telephony/ami");
       const found = await withAmi({ host: "127.0.0.1", port: old.port, username: "itapp", password: "s3cret" }, readPhones);
       expect(found).toEqual([
-        { extension: "301", name: "Reception", ip: "192.168.220.31", technology: "sip", userAgent: null, state: "online", latencyMs: 4 },
-        { extension: "302", name: "Store", ip: null, technology: "sip", userAgent: null, state: "offline", latencyMs: null },
+        { extension: "301", name: "Reception", ip: "192.168.220.31", via: null, technology: "sip", userAgent: null, state: "online", latencyMs: 4 },
+        { extension: "302", name: "Store", ip: null, via: null, technology: "sip", userAgent: null, state: "offline", latencyMs: null },
       ]);
     } finally {
       await old.close();
@@ -72,7 +78,7 @@ beforeAll(async () => {
   ami = await fakeAmi({
     phones: [
       { extension: "101", name: "Front Desk", ip: "192.168.220.21", agent: "Yealink SIP-T21P_E2" },
-      { extension: "102", name: "Server Room", ip: "192.168.220.22" },
+      { extension: "102", name: "Server Room", ip: "192.168.220.22", nat: "192.168.1.98" },
       { extension: "103", name: "Spare", ip: null },
       { extension: "201", name: "Store", ip: "192.168.220.40", pjsip: true },
     ],
@@ -98,6 +104,7 @@ describe("the phones", () => {
     expect(await telephony.syncPhones(new Date())).toEqual({ synced: true, extensions: 4 });
     expect(await phone("101")).toMatchObject({ name: "Front Desk", ip: "192.168.220.21", userAgent: "Yealink SIP-T21P_E2", state: "online", latencyMs: 12, technology: "sip" });
     expect(await phone("103")).toMatchObject({ state: "offline", ip: null, lastSeenAt: null });
+    expect(await phone("102")).toMatchObject({ ip: "192.168.220.22", via: "192.168.1.98" });
     expect(await phone("201")).toMatchObject({ name: "Store", technology: "pjsip", state: "online" });
     expect(await phone("provider-trunk")).toBeUndefined();
     const shown = await telephony.telephonyStatus();

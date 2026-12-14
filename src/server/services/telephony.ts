@@ -165,7 +165,8 @@ export async function telephonyStatus(now = new Date()) {
     configured: !!config.host && !!config.username && config.password !== null,
     enabled: config.enabled,
     subnet: config.subnet,
-    syncedAt: status().syncedAt,
+    // Kept with the phones, so a restart does not forget it.
+    syncedAt: status().syncedAt ?? list.reduce<Date | null>((latest, p) => (p.checkedAt && (!latest || p.checkedAt > latest) ? p.checkedAt : latest), null),
     sweptAt: status().sweptAt,
     error: status().error,
     phones: list.map((row) => {
