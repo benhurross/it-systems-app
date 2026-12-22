@@ -116,3 +116,44 @@ export function pjsipPhone(extension: string, detail: AmiMessage | null, contact
     latencyMs: ip && reachable && roundTrip > 0 ? Math.max(1, Math.round(roundTrip / 1000)) : null,
   };
 }
+
+/**
+ * When an important phone's being offline is told: within office hours (7:00 to 17:00 Riyadh time,
+ * Sunday to Thursday, by default) and only after it has been offline that many minutes in a row, so
+ * a short drop is never told. Set in Settings → Telephony.
+ */
+export type AlertRules = { fromHour: number; toHour: number; weekends: boolean; afterMinutes: number };
+export const DEFAULT_ALERT_RULES: AlertRules = { fromHour: 7, toHour: 17, weekends: false, afterMinutes: 5 };
+/** Back only once it has answered this many reads in a row, so a phone that flickers is not "back" each time. */
+export const BACK_AFTER = 2;
+/** A phone told offline is not told offline again within this many minutes, however often it drops. */
+export const REALERT_MINUTES = 60;
+
+const riyadhHour = (at: Date) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", hour: "numeric", hourCycle: "h23" }).format(at));
+const riyadhDay = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(at);
+const weekend = (iso: string) => [5, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay());
+
+export function inOfficeHours(at: Date, rules: AlertRules) {
+  const hour = riyadhHour(at);
+  return (rules.weekends || !weekend(riyadhDay(at))) && hour >= rules.fromHour && hour < rules.toHour;
+}
+
+type AlertState = { failures: number; onlineStreak: number; alerted: boolean; alertedAt: Date | null };
+
+/**
+ * A phone's next alert state after a read. Offline minutes count only within office hours, and any
+ * answer starts them again: a phone that drops now and then is never told. One told offline is told
+ * back once it has answered twice in a row, within office hours; out of them it is cleared quietly.
+ */
+export function nextAlert(state: AlertState, online: boolean, now: Date, rules: AlertRules): AlertState & { tell: "phone_down" | "phone_up" | null } {
+  const hours = inOfficeHours(now, rules);
+  if (online) {
+    const onlineStreak = state.onlineStreak + 1;
+    if (state.alerted && onlineStreak >= BACK_AFTER) return { failures: 0, onlineStreak, alerted: false, alertedAt: state.alertedAt, tell: hours ? "phone_up" : null };
+    return { ...state, failures: 0, onlineStreak, tell: null };
+  }
+  const failures = hours ? state.failures + 1 : 0;
+  const rested = !state.alertedAt || now.getTime() - state.alertedAt.getTime() >= REALERT_MINUTES * 60_000;
+  if (!state.alerted && hours && failures >= rules.afterMinutes && rested) return { failures, onlineStreak: 0, alerted: true, alertedAt: now, tell: "phone_down" };
+  return { ...state, failures, onlineStreak: 0, tell: null };
+}

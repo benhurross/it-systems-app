@@ -1328,6 +1328,10 @@ export const phones = pgTable("phones", {
   important: boolean().notNull().default(false),
   /** Told down and not yet told back up. */
   alerted: boolean().notNull().default(false),
+  /** When it was last told down: it is not told down again within the hour. */
+  alertedAt: timestamp({ withTimezone: true }),
+  /** Reads in a row it answered: it is told back after two. */
+  onlineStreak: integer().notNull().default(0),
   lastSeenAt: timestamp({ withTimezone: true }),
   checkedAt: timestamp({ withTimezone: true }),
 });

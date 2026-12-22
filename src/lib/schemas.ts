@@ -475,6 +475,11 @@ export const telephonySettings = z.object({
     .trim()
     .regex(/^(\d{1,3}\.){3}\d{1,3}\/(2[4-9]|3[0-2])$/, "Enter a network such as 192.168.220.0/24")
     .or(z.literal("")),
+  /** Important phones are told offline only between these hours (Riyadh time), and after this many minutes. */
+  alertFromHour: z.coerce.number().int().min(0).max(23).default(7),
+  alertToHour: z.coerce.number().int().min(1).max(24).default(17),
+  alertWeekends: z.boolean().default(false),
+  alertAfterMinutes: z.coerce.number().int().min(1).max(240).default(5),
 });
 
 /** Website watch: on or off, how often each page is checked, and the words that should never be on it. */

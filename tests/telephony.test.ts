@@ -86,7 +86,10 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(() => ami.close());
 
-const settings = (more: Record<string, unknown> = {}) => ({ enabled: true, host: "127.0.0.1", port: ami.port, username: "itapp", password: "s3cret", subnet: "", ...more });
+const settings = (more: Record<string, unknown> = {}) =>
+  ({ enabled: true, host: "127.0.0.1", port: ami.port, username: "itapp", password: "s3cret", subnet: "", alertFromHour: 7, alertToHour: 17, alertWeekends: false, alertAfterMinutes: 3, ...more }) as Parameters<typeof putTelephonySettings>[0];
+/** Sunday 20 December 2026, at an hour and minute of Riyadh time (UTC+3). */
+const sunday = (hour: number, minute = 0) => new Date(Date.UTC(2026, 11, 20, hour - 3, minute));
 const phone = async (extension: string) => (await db.select().from(s.phones).where(eq(s.phones.extension, extension)))[0];
 
 describe("the phones", () => {
@@ -113,30 +116,75 @@ describe("the phones", () => {
     expect(shown.phones[0].history[23]).toBe("up");
   });
 
-  it("tell IT when an important one is offline two checks in a row, and when it is back", async () => {
+  it("tell IT when an important one is offline some minutes in a row in office hours, once, and when it is back", async () => {
     const serverRoom = await phone("102");
     await telephony.setImportant(serverRoom.id, true, admin);
-    ami.state.phones = ami.state.phones.map((p) => (p.extension === "102" ? { ...p, status: "UNREACHABLE" } : p));
+    const set = (ext: string, status: string) => (ami.state.phones = ami.state.phones.map((p) => (p.extension === ext ? { ...p, status } : p)));
     const told = async () => (await myNotifications(admin.id)).list.filter((n) => n.kind === "phone_down" || n.kind === "phone_up").map((n) => n.kind);
-    await telephony.syncPhones(new Date());
+
+    // A short drop, within office hours: never told.
+    set("102", "UNREACHABLE");
+    await telephony.syncPhones(sunday(9, 0));
+    await telephony.syncPhones(sunday(9, 1));
+    set("102", "OK (9 ms)");
+    await telephony.syncPhones(sunday(9, 2));
+    set("102", "UNREACHABLE");
+    await telephony.syncPhones(sunday(9, 3));
+    await telephony.syncPhones(sunday(9, 4));
     expect(await told()).toEqual([]);
-    await telephony.syncPhones(new Date());
+    // Offline three minutes in a row: told, once, by the bell and one email.
+    await telephony.syncPhones(sunday(9, 5));
     expect(await told()).toEqual(["phone_down"]);
     expect((await myNotifications(admin.id)).list[0]).toMatchObject({ link: "/network/telephony", params: { extension: "102", name: "Server Room" } });
-    // Still down: told once.
-    await telephony.syncPhones(new Date());
+    await telephony.syncPhones(sunday(9, 6));
     expect(await told()).toEqual(["phone_down"]);
-    const emails = await db.select().from(s.emails).where(eq(s.emails.kind, "phone_down"));
-    expect(emails.length).toBeGreaterThan(0);
-    ami.state.phones = ami.state.phones.map((p) => (p.extension === "102" ? { ...p, status: "OK (9 ms)" } : p));
-    await telephony.syncPhones(new Date());
+    expect((await db.select().from(s.emails).where(eq(s.emails.kind, "phone_down"))).length).toBeGreaterThan(0);
+    // Back once it has answered twice in a row.
+    set("102", "OK (9 ms)");
+    await telephony.syncPhones(sunday(9, 7));
+    expect(await told()).toEqual(["phone_down"]);
+    await telephony.syncPhones(sunday(9, 8));
     expect(await told()).toEqual(["phone_up", "phone_down"]);
-    // An unimportant phone going down is only shown.
-    ami.state.phones = ami.state.phones.map((p) => (p.extension === "101" ? { ...p, status: "UNREACHABLE" } : p));
-    await telephony.syncPhones(new Date());
-    await telephony.syncPhones(new Date());
+    // Dropping again within the hour: not told again.
+    set("102", "UNREACHABLE");
+    for (let m = 10; m < 20; m++) await telephony.syncPhones(sunday(9, m));
     expect(await told()).toEqual(["phone_up", "phone_down"]);
+    set("102", "OK (9 ms)");
+    await telephony.syncPhones(sunday(9, 21));
+    await telephony.syncPhones(sunday(9, 22));
+
+    // Out of office hours, on a weekday evening and on Friday: never told.
+    set("102", "UNREACHABLE");
+    for (let m = 0; m < 10; m++) await telephony.syncPhones(sunday(18, m));
+    for (let m = 0; m < 10; m++) await telephony.syncPhones(new Date(Date.UTC(2026, 11, 25, 7, m)));
+    expect(await told()).toEqual(["phone_up", "phone_down"]);
+    // Minutes offline out of hours do not count: at 7 on Sunday it starts again from nothing.
+    await telephony.syncPhones(new Date(Date.UTC(2026, 11, 27, 4, 0)));
+    expect(await told()).toEqual(["phone_up", "phone_down"]);
+    await telephony.syncPhones(new Date(Date.UTC(2026, 11, 27, 4, 1)));
+    await telephony.syncPhones(new Date(Date.UTC(2026, 11, 27, 4, 2)));
+    expect(await told()).toEqual(["phone_down", "phone_up", "phone_down"]);
+    set("102", "OK (9 ms)");
+
+    // An unimportant phone going down is only shown (102, back meanwhile, is told back).
+    set("101", "UNREACHABLE");
+    for (let m = 30; m < 40; m++) await telephony.syncPhones(sunday(10, m));
+    expect(await told()).toEqual(["phone_up", "phone_down", "phone_up", "phone_down"]);
     expect(await phone("101")).toMatchObject({ state: "unreachable" });
+  });
+
+  it("are told within the hours set, and weekends too when chosen", async () => {
+    const { inOfficeHours, nextAlert } = await import("@/lib/telephony");
+    const rules = { fromHour: 7, toHour: 17, weekends: false, afterMinutes: 5 };
+    expect(inOfficeHours(sunday(6, 59), rules)).toBe(false);
+    expect(inOfficeHours(sunday(7, 0), rules)).toBe(true);
+    expect(inOfficeHours(sunday(16, 59), rules)).toBe(true);
+    expect(inOfficeHours(sunday(17, 0), rules)).toBe(false);
+    const friday = new Date(Date.UTC(2026, 11, 25, 8));
+    expect(inOfficeHours(friday, rules)).toBe(false);
+    expect(inOfficeHours(friday, { ...rules, weekends: true })).toBe(true);
+    // Back out of office hours: cleared quietly.
+    expect(nextAlert({ failures: 0, onlineStreak: 1, alerted: true, alertedAt: sunday(16, 0) }, true, sunday(18, 0), rules)).toMatchObject({ alerted: false, tell: null });
   });
 
   it("drop an extension removed from the phone system, and keep the list when it cannot be reached", async () => {

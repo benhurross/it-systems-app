@@ -893,7 +893,15 @@
       "setupServer": "IT-APP-SERVER-IP",
       "setup2": "2. In PBX → Tools → Asterisk CLI, run: manager reload",
       "setup3": "3. If the Elastix firewall is on, allow TCP port 5038 from the IT app server (Security → Firewall).",
-      "setupSafe": "This user can only read the extensions and their status: it cannot make or end calls or change anything, and only the IT app server may sign in with it."
+      "setupSafe": "This user can only read the extensions and their status: it cannot make or end calls or change anything, and only the IT app server may sign in with it.",
+      "alertsTitle": "Alerts for important phones",
+      "alertsHint": "An important phone (★) offline is told to Admins and IT Admins by the bell and email only within these hours, Riyadh time, and only once it has been offline the minutes below in a row, so short drops are not told. A phone is told offline at most once an hour, and back once it answers twice in a row.",
+      "alertFrom": "From",
+      "alertTo": "Until",
+      "alertAfter": "Offline for (minutes) before telling",
+      "alertAfterHint": "Minutes in a row, within the hours above. Any answer starts the count again.",
+      "alertWeekends": "Also on Friday and Saturday",
+      "alertWeekendsHint": "Off: nothing is told at the weekend."
     }
   },
   "months": {
@@ -2299,20 +2307,21 @@
     "phone": {
       "phone_down": {
         "subject": "Phone offline: {who}",
-        "heading": "{who} is offline",
-        "body": "This phone has not answered the phone system since {time}. It is marked important, so IT is told."
+        "heading": "{who} offline",
+        "body": "{count, plural, one {This phone has} other {These phones have}} not answered the phone system for some minutes, as of {time}. {count, plural, one {It is} other {They are}} marked important, so IT is told; short drops and anything outside office hours are not."
       },
       "phone_up": {
         "subject": "Phone back: {who}",
-        "heading": "{who} is back",
-        "body": "This phone answered the phone system again at {time}."
+        "heading": "{who} back",
+        "body": "{count, plural, one {This phone answers} other {These phones answer}} the phone system again, as of {time}."
       },
       "facts": {
         "extension": "Extension",
         "name": "Name",
         "ip": "IP address"
       },
-      "open": "Open Telephony"
+      "open": "Open Telephony",
+      "several": "{count} phones"
     }
   },
   "respond": {
@@ -3515,7 +3524,7 @@
     "sheetTitle": "{extension} · {name}",
     "isImportant": "Important: IT is told when it goes offline",
     "makeImportant": "Mark as important",
-    "importantHint": "When an important phone is offline two checks in a row, Admins and IT Admins are told by the bell and email, and again when it is back.",
+    "importantHint": "When an important phone is offline for some minutes in a row within office hours, Admins and IT Admins are told by the bell and email, and again when it is back. Short drops and anything outside office hours are not told.",
     "via": "Reaches Elastix through",
     "viaShort": "through {via}"
   }

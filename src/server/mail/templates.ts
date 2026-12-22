@@ -240,19 +240,16 @@ export function siteEmail(p: {
   }));
 }
 
-/** An important phone has gone offline, or is back. */
-export function phoneEmail(kind: "phone_down" | "phone_up", p: { extension: string; name: string; ip: string | null; at: Date; open: (locale: Locale) => string }) {
+/** Important phones gone offline, or back: one email for all of them. */
+export function phoneEmail(kind: "phone_down" | "phone_up", p: { phones: { extension: string; name: string; ip: string | null }[]; at: Date; open: (locale: Locale) => string }) {
   return bilingual((t, locale) => {
-    const who = p.name ? `${p.extension} ${p.name}` : p.extension;
+    const whoOf = (x: { extension: string; name: string }) => (x.name ? `${x.extension} ${x.name}` : x.extension);
+    const who = p.phones.length === 1 ? whoOf(p.phones[0]) : t("email.phone.several", { count: p.phones.length });
     return {
       subject: t(`email.phone.${kind}.subject`, { who }),
       heading: t(`email.phone.${kind}.heading`, { who }),
-      paragraphs: [t(`email.phone.${kind}.body`, { time: formatDateTime(p.at, locale) })],
-      details: [
-        [t("email.phone.facts.extension"), p.extension],
-        [t("email.phone.facts.name"), p.name || "—"],
-        [t("email.phone.facts.ip"), p.ip ?? "—"],
-      ],
+      paragraphs: [t(`email.phone.${kind}.body`, { time: formatDateTime(p.at, locale), count: p.phones.length })],
+      details: p.phones.map((x) => [whoOf(x), x.ip ?? "—"] as [string, string]),
       buttons: [{ label: t("email.phone.open"), href: p.open(locale), primary: true }],
     };
   });

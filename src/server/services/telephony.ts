@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import { expandCidr } from "@/lib/discovery";
 import { isPlaceholderEmail } from "@/lib/people";
-import type { PhoneReading } from "@/lib/telephony";
+import { nextAlert, type AlertRules, type PhoneReading } from "@/lib/telephony";
 import type { telephonySettings } from "@/lib/schemas";
 import type { z } from "zod";
 import { audit, type Actor } from "../audit";
@@ -19,8 +19,6 @@ import { accountsWithRole, notify as bell } from "./notifications";
 const DAY_MS = 86_400_000;
 const SWEEP_EVERY_MS = 15 * 60_000;
 const KEEP_DAYS = 30;
-/** An important phone is told down after this many checks in a row not online. */
-export const PHONE_DOWN_AFTER = 2;
 
 /** The last read and the last look over the network, for the page to say how fresh it is. */
 const state = globalThis as typeof globalThis & { telephony?: { syncedAt: Date | null; error: string | null; sweptAt: Date | null; sweeping: boolean } };
@@ -41,9 +39,10 @@ export async function testConnection(input: z.output<typeof telephonySettings>) 
 }
 
 /**
- * Reads every extension from the phone system and keeps it: its name, address, model and state, a
- * check for its history, and, for an important one, the bell and an email when it goes down for
- * two checks in a row and when it is back. Extensions removed from the phone system go.
+ * Reads every extension from the phone system and keeps it: its name, address, model and state, and
+ * a check for its history. An important one offline for some minutes in a row within office hours is
+ * told by the bell and one email for all of them, and again when it is back (see nextAlert).
+ * Extensions removed from the phone system go.
  */
 export async function syncPhones(now = new Date()) {
   const config = await getTelephonyConfig();
@@ -55,41 +54,46 @@ export async function syncPhones(now = new Date()) {
     status().error = message(error);
     return { synced: false as const, error: status().error };
   }
+  const rules: AlertRules = { fromHour: config.alertFromHour, toHour: config.alertToHour, weekends: config.alertWeekends, afterMinutes: config.alertAfterMinutes };
   const before = await db.select().from(phones);
   const down: (typeof phones.$inferSelect)[] = [];
   const back: (typeof phones.$inferSelect)[] = [];
   for (const reading of found) {
     const was = before.find((p) => p.extension === reading.extension);
     const online = reading.state === "online";
-    const failures = online ? 0 : (was?.failures ?? 0) + 1;
-    const values = { ...reading, failures, checkedAt: now, ...(online ? { lastSeenAt: now } : {}) };
+    // Only an important phone is watched for alerts; the others keep a clean slate.
+    const next = was?.important
+      ? nextAlert({ failures: was.failures, onlineStreak: was.onlineStreak, alerted: was.alerted, alertedAt: was.alertedAt }, online, now, rules)
+      : { failures: 0, onlineStreak: 0, alerted: false, alertedAt: was?.alertedAt ?? null, tell: null };
+    const { tell: what, ...alertState } = next;
+    const values = { ...reading, ...alertState, checkedAt: now, ...(online ? { lastSeenAt: now } : {}) };
     const [row] = was
       ? await db.update(phones).set(values).where(eq(phones.id, was.id)).returning()
       : await db.insert(phones).values(values).returning();
     await db.insert(phoneChecks).values({ phoneId: row.id, checkedAt: now, online, latencyMs: reading.latencyMs });
-    if (row.important && !row.alerted && failures >= PHONE_DOWN_AFTER) down.push(row);
-    if (row.important && row.alerted && online) back.push(row);
+    if (what === "phone_down") down.push(row);
+    if (what === "phone_up") back.push(row);
   }
   const gone = before.filter((p) => !found.some((f) => f.extension === p.extension)).map((p) => p.id);
   if (gone.length) await db.delete(phones).where(inArray(phones.id, gone));
-  if (down.length) await db.update(phones).set({ alerted: true }).where(inArray(phones.id, down.map((p) => p.id)));
-  if (back.length) await db.update(phones).set({ alerted: false }).where(inArray(phones.id, back.map((p) => p.id)));
-  for (const phone of down) await tell("phone_down", phone, now);
-  for (const phone of back) await tell("phone_up", phone, now);
+  if (down.length) await tell("phone_down", down, now);
+  if (back.length) await tell("phone_up", back, now);
   status().syncedAt = now;
   status().error = null;
   return { synced: true as const, extensions: found.length };
 }
 
-async function tell(kind: "phone_down" | "phone_up", phone: typeof phones.$inferSelect, now: Date) {
-  await bell(await accountsWithRole(["admin", "it_admin"]), kind, { actor: null, link: "/network/telephony", params: { extension: phone.extension, name: phone.name || phone.extension } });
+/** The bell for each phone, and one email for all of them, to every Admin and IT Admin. */
+async function tell(kind: "phone_down" | "phone_up", list: (typeof phones.$inferSelect)[], now: Date) {
+  const people = await accountsWithRole(["admin", "it_admin"]);
+  for (const phone of list) await bell(people, kind, { actor: null, link: "/network/telephony", params: { extension: phone.extension, name: phone.name || phone.extension } });
   try {
     const people = (await db.select({ email: users.email }).from(users).where(and(inArray(users.role, ["admin", "it_admin"]), or(isNull(users.banned), eq(users.banned, false))))).filter(
       (u) => !isPlaceholderEmail(u.email),
     );
     if (!people.length) return;
     const { appUrl } = await getMailConfig();
-    const email = phoneEmail(kind, { extension: phone.extension, name: phone.name, ip: phone.ip, at: now, open: (locale) => `${appUrl}/${locale}/network/telephony` });
+    const email = phoneEmail(kind, { phones: list.map((p) => ({ extension: p.extension, name: p.name, ip: p.ip })), at: now, open: (locale) => `${appUrl}/${locale}/network/telephony` });
     await queueEmail(people.map((p) => ({ kind, to: p.email, ...email })));
   } catch (error) {
     console.error("Could not prepare the phone email:", error);
@@ -170,9 +174,8 @@ export async function telephonyStatus(now = new Date()) {
     sweptAt: status().sweptAt,
     error: status().error,
     phones: list.map((row) => {
-      const { failures, alerted, ...p } = row;
-      void failures;
-      void alerted;
+      const { failures, alerted, alertedAt, onlineStreak, ...p } = row;
+      void [failures, alerted, alertedAt, onlineStreak];
       const mine = hours.filter((h) => h.phoneId === p.id);
       const asset = p.ip ? devices.find((d) => d.ip === p.ip) : undefined;
       return {
@@ -192,7 +195,7 @@ export async function telephonyStatus(now = new Date()) {
 
 /** Marks a phone important, or not: an important one's going offline is told. */
 export async function setImportant(id: number, important: boolean, actor: Actor) {
-  const row = one(await db.update(phones).set({ important, ...(important ? {} : { alerted: false }) }).where(eq(phones.id, id)).returning());
+  const row = one(await db.update(phones).set({ important, failures: 0, onlineStreak: 0, alerted: false }).where(eq(phones.id, id)).returning());
   await audit(actor, "update", "phone", id, `${important ? "Marked" : "Unmarked"} extension ${row.extension} as important`);
   return row;
 }

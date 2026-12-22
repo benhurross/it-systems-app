@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import type { telephonySettings } from "@/lib/schemas";
+import { DEFAULT_ALERT_RULES } from "@/lib/telephony";
 import { audit, type Actor } from "../audit";
 import { db } from "../db";
 import { settings } from "../db/schema";
@@ -8,10 +9,32 @@ import { seal, unseal } from "../mail/secret";
 
 const KEY = "telephony";
 
-type Stored = { enabled: boolean; host: string; port: number; username: string; passwordSealed: string | null; subnet: string };
+type Stored = {
+  enabled: boolean;
+  host: string;
+  port: number;
+  username: string;
+  passwordSealed: string | null;
+  subnet: string;
+  alertFromHour: number;
+  alertToHour: number;
+  alertWeekends: boolean;
+  alertAfterMinutes: number;
+};
 
 /** Off until an Admin connects the phone system. */
-const DEFAULTS: Stored = { enabled: false, host: "", port: 5038, username: "", passwordSealed: null, subnet: "" };
+const DEFAULTS: Stored = {
+  enabled: false,
+  host: "",
+  port: 5038,
+  username: "",
+  passwordSealed: null,
+  subnet: "",
+  alertFromHour: DEFAULT_ALERT_RULES.fromHour,
+  alertToHour: DEFAULT_ALERT_RULES.toHour,
+  alertWeekends: DEFAULT_ALERT_RULES.weekends,
+  alertAfterMinutes: DEFAULT_ALERT_RULES.afterMinutes,
+};
 
 async function stored(): Promise<Stored> {
   const [row] = await db.select().from(settings).where(eq(settings.key, KEY));

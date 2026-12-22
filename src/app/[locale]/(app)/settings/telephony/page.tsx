@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { NumberField, SwitchField, TextField } from "@/components/form";
+import { NumberField, SelectField, SwitchField, TextField } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useApi, useApiMutation } from "@/hooks/use-api";
@@ -16,6 +16,8 @@ import { telephonySettings } from "@/lib/schemas";
 import { SettingsCard } from "../settings-card";
 
 type Input = z.input<typeof telephonySettings>;
+const HOURS = Array.from({ length: 25 }, (_, h) => h);
+const clock = (h: number) => `${String(h).padStart(2, "0")}:00`;
 type Output = z.output<typeof telephonySettings>;
 type Saved = Omit<Output, "password"> & { hasPassword: boolean };
 
@@ -48,6 +50,16 @@ export default function TelephonySettingsPage() {
         <TextField name="username" label={t("username")} dir="ltr" autoComplete="off" />
         <TextField name="password" label={t("password")} description={data?.hasPassword ? t("passwordSaved") : t("passwordNone")} type="password" dir="ltr" autoComplete="new-password" />
         <TextField name="subnet" label={t("subnet")} description={t("subnetHint")} dir="ltr" autoComplete="off" />
+        <fieldset className="grid gap-4 rounded-lg border p-3">
+          <legend className="px-1 text-sm font-semibold">{t("alertsTitle")}</legend>
+          <p className="text-xs text-muted-foreground">{t("alertsHint")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField name="alertFromHour" label={t("alertFrom")} options={HOURS.slice(0, 24).map((h) => ({ value: h, label: clock(h) }))} />
+            <SelectField name="alertToHour" label={t("alertTo")} options={HOURS.slice(1).map((h) => ({ value: h, label: clock(h) }))} />
+          </div>
+          <NumberField name="alertAfterMinutes" label={t("alertAfter")} description={t("alertAfterHint")} min={1} step={1} />
+          <SwitchField name="alertWeekends" label={t("alertWeekends")} description={t("alertWeekendsHint")} />
+        </fieldset>
         <Button type="button" variant="outline" onClick={() => test.mutate(undefined)} disabled={test.isPending} className="justify-self-start">
           <PlugZap />
           {test.isPending ? t("testing") : t("test")}

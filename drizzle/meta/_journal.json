@@ -274,6 +274,13 @@
       "when": 1797252789513,
       "tag": "0038_phone_via",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797917174361,
+      "tag": "0039_phone_alert_rules",
+      "breakpoints": true
     }
   ]
 }
