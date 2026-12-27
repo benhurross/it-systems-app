@@ -52,6 +52,7 @@ export const IT = [
   "/risk",
   "/risk/register",
   "/risk/vulnerabilities",
+  "/risk/patches",
   "/people",
   "/people/directory",
   "/people/directory/:employee",

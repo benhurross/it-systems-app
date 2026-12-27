@@ -4,11 +4,11 @@ import { cleanFileName, MAX_UPLOAD_BYTES, sniffType } from "@/lib/files";
 import { audit, type Actor } from "../audit";
 import type { SessionUser } from "../auth";
 import { db } from "../db";
-import { assets, attachments, contracts, projects, purchases, workstationChecks } from "../db/schema";
+import { assets, attachments, contracts, patchChecks, projects, purchases, workstationChecks } from "../db/schema";
 import { badRequest, notFound, one } from "../http";
 import { readStoredFile, removeStoredFile, storeFile } from "../files";
 
-const PARENTS = { asset: assets, purchase: purchases, contract: contracts, workstation_check: workstationChecks, project: projects } as const;
+const PARENTS = { asset: assets, purchase: purchases, contract: contracts, workstation_check: workstationChecks, project: projects, patch_check: patchChecks } as const;
 
 async function parentExists(entity: AttachmentEntity, id: number) {
   const table = PARENTS[entity];

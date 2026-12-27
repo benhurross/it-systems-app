@@ -65,6 +65,16 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export const TASK_STATUSES = ["todo", "in_progress", "done"] as const;
 
+/** Patch management: one check of a server's updates, as the patch log records it. */
+export const PATCH_STATUSES = ["pending", "in_progress", "completed", "up_to_date", "failed"] as const;
+export const PATCH_BACKUP = ["yes", "no", "pending", "na"] as const;
+export const PATCH_REBOOT = ["yes", "no", "pending"] as const;
+export const PATCH_POST_CHECK = ["healthy", "pending", "issue"] as const;
+export type PatchStatus = (typeof PATCH_STATUSES)[number];
+export type PatchBackup = (typeof PATCH_BACKUP)[number];
+export type PatchReboot = (typeof PATCH_REBOOT)[number];
+export type PatchPostCheck = (typeof PATCH_POST_CHECK)[number];
+
 export const RISK_STATUSES = ["open", "mitigating", "accepted", "closed"] as const;
 export const VULN_STATUSES = ["open", "in_progress", "resolved", "accepted"] as const;
 export const SEVERITIES = ["low", "medium", "high", "critical"] as const;
@@ -141,7 +151,7 @@ export const TEAM_EMAIL_KINDS = ["team_assigned", "team_done", "team_due", "team
 export const EMAIL_STATUSES = ["pending", "sending", "sent", "held", "failed"] as const;
 export const SMTP_SECURITY = ["starttls", "tls", "none"] as const;
 
-export const ATTACHMENT_ENTITIES = ["asset", "purchase", "contract", "workstation_check", "project"] as const;
+export const ATTACHMENT_ENTITIES = ["asset", "purchase", "contract", "workstation_check", "project", "patch_check"] as const;
 export const ATTACHMENT_KINDS = [
   "invoice",
   "warranty",
@@ -160,6 +170,7 @@ export const ATTACHMENT_KINDS_FOR = {
   contract: ["contract", "renewal_quote", "invoice", "other"],
   workstation_check: ["photo", "other"],
   project: ["quotation", "contract", "invoice", "other"],
+  patch_check: ["photo", "other"],
 } as const satisfies Record<(typeof ATTACHMENT_ENTITIES)[number], readonly (typeof ATTACHMENT_KINDS)[number][]>;
 
 /** A workstation check's outcome: every item OK (or not applying), or something to fix. */

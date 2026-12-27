@@ -1860,7 +1860,8 @@
     "intro": "سجل المخاطر والثغرات المكتشفة، مع المسؤولين والمواعيد النهائية.",
     "tabs": {
       "register": "سجل المخاطر",
-      "vulnerabilities": "الثغرات"
+      "vulnerabilities": "الثغرات",
+      "patches": "إدارة التحديثات"
     },
     "heatmap": "المخاطر المفتوحة حسب الاحتمالية والأثر",
     "likelihood": "الاحتمالية",
@@ -3527,5 +3528,78 @@
     "importantHint": "إذا توقف هاتف مهم بضع دقائق متتالية ضمن ساعات العمل يُبلَّغ المسؤولون ومسؤولو تقنية المعلومات بالجرس والبريد، ثم عند عودته. ولا يُبلَّغ عن الانقطاعات القصيرة ولا عما يحدث خارج ساعات العمل.",
     "via": "يصل إلى Elastix عبر",
     "viaShort": "عبر {via}"
+  },
+  "patches": {
+    "add": "تسجيل فحص تحديثات",
+    "edit": "تعديل فحص التحديثات",
+    "saved": "حُفظ فحص التحديثات.",
+    "checkDate": "تاريخ الفحص",
+    "server": "الخادم",
+    "serverHint": "الخادم أو الجهاز الذي فُحص كما تسميه (خادم Exchange، حاسب مدير التقنية).",
+    "asset": "الأصل",
+    "assetHint": "الأصل المقابل للربط بصفحته.",
+    "updatesFound": "وُجدت تحديثات",
+    "yes": "نعم",
+    "no": "لا",
+    "details": "تفاصيل KB / التحديثات",
+    "detailsHint": "التحديثات التي وُجدت أو ثُبّتت مع أرقام KB.",
+    "backupVerified": "تحقق النسخ الاحتياطي",
+    "status": "حالة التحديث",
+    "rebootRequired": "يلزم إعادة تشغيل",
+    "postCheck": "فحص ما بعد التحديث",
+    "evidence": "الإثبات",
+    "evidenceHint": "ما يثبت ذلك: وقت لقطات الشاشة، رسالة بريد، مرجع.",
+    "screenshots": "لقطات الشاشة والمستندات",
+    "screenshotsAfter": "احفظ أولًا ثم افتحه مجددًا لإرفاق لقطات الشاشة.",
+    "files": "{count, plural, one {ملف واحد} other {# ملفات}}",
+    "statuses": {
+      "pending": "قيد الانتظار",
+      "in_progress": "جارٍ",
+      "completed": "مكتمل",
+      "up_to_date": "محدّث",
+      "failed": "فشل"
+    },
+    "backup": {
+      "yes": "نعم",
+      "no": "لا",
+      "pending": "قيد الانتظار",
+      "na": "لا ينطبق"
+    },
+    "reboot": {
+      "yes": "نعم",
+      "no": "لا",
+      "pending": "قيد الانتظار"
+    },
+    "post": {
+      "healthy": "سليم",
+      "pending": "قيد الانتظار",
+      "issue": "مشكلة"
+    },
+    "summary": {
+      "pending": "خوادم بتحديثات معلّقة",
+      "servers": "من {count} خوادم",
+      "reboot": "بانتظار إعادة التشغيل",
+      "issues": "فشل أو بها مشكلة",
+      "lastCheck": "آخر فحص"
+    },
+    "latestTitle": "آخر فحص لكل خادم",
+    "import": "استيراد من Excel",
+    "importHint": "سجل تحديثات في Excel بالعناوين Check Date و Server Name و Updates Found و KB / Update Details و Backup Verified و Patch Status و Reboot Required و Post-Patch Check و Evidence. التاريخ الفارغ يأخذ التاريخ الذي فوقه. لا تُضاف الفحوص الموجودة مرة أخرى.",
+    "importFile": "سجل التحديثات (.xlsx)",
+    "importCheck": "فحص الملف",
+    "importApply": "{count, plural, one {استيراد فحص واحد} other {استيراد # فحوص}}",
+    "imported": "{count, plural, one {استُورد فحص واحد.} other {استُوردت # فحوص.}}",
+    "cancel": "إلغاء",
+    "planAdd": "{count, plural, =0 {لا جديد للإضافة.} one {فحص واحد للإضافة.} other {# فحوص للإضافة.}}",
+    "planAlready": "{count, plural, one {واحد موجود مسبقًا وسيُترك.} other {# موجودة مسبقًا وستُترك.}}",
+    "problems": {
+      "noHeadings": "لم تُعثر على العناوين: يلزم على الأقل Server Name و Patch Status.",
+      "noServer": "الصف {row} بلا اسم خادم وسيُترك."
+    },
+    "importErrors": {
+      "fileType": "هذا ليس ملف Excel (.xlsx).",
+      "fileSize": "الملف كبير جدًا.",
+      "fileEmpty": "الملف فارغ."
+    }
   }
 }

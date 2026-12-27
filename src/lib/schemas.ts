@@ -39,6 +39,10 @@ import {
   TICKET_TYPES,
   VULN_STATUSES,
   WORKSTATION_ITEM_STATES,
+  PATCH_BACKUP,
+  PATCH_POST_CHECK,
+  PATCH_REBOOT,
+  PATCH_STATUSES,
 } from "./domain";
 import { ROLES } from "./permissions";
 import { assetSpecs } from "./asset-specs";
@@ -455,6 +459,20 @@ export const roomRename = z.object({
   name: z.string().trim().min(1, "Required").max(120),
 });
 export const roomRef = roomRename.pick({ room: true, planId: true });
+
+/** One check of a server's updates, as the Patch management form sends it. */
+export const patchCheckInput = z.object({
+  checkDate: z.iso.date().nullish().transform((v) => v || null),
+  server: z.string().trim().min(1, "Required").max(200),
+  assetId: z.coerce.number().int().positive().nullish().transform((v) => v || null),
+  updatesFound: z.boolean().nullish().transform((v) => v ?? null),
+  details: z.string().trim().max(10_000).nullish().transform((v) => v ?? ""),
+  backupVerified: z.enum(PATCH_BACKUP).nullish().transform((v) => v ?? null),
+  status: z.enum(PATCH_STATUSES),
+  rebootRequired: z.enum(PATCH_REBOOT).nullish().transform((v) => v ?? null),
+  postCheck: z.enum(PATCH_POST_CHECK).nullish().transform((v) => v ?? null),
+  evidence: z.string().trim().max(10_000).nullish().transform((v) => v ?? ""),
+});
 
 /**
  * The phone system's Manager Interface (Asterisk AMI, as on Elastix): where it is, the read-only

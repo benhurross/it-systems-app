@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { SectionTabs } from "@/components/section-tabs";
 
-/** Title and the Risk register / Vulnerabilities tabs shared by both pages. */
+/** Title and the Risk register / Vulnerabilities / Patch management tabs shared by the pages. */
 export function RiskHeader({ actions }: { actions?: ReactNode }) {
   const t = useTranslations("risk");
   return (
@@ -15,6 +15,7 @@ export function RiskHeader({ actions }: { actions?: ReactNode }) {
         items={[
           { href: "/risk/register", label: t("tabs.register") },
           { href: "/risk/vulnerabilities", label: t("tabs.vulnerabilities") },
+          { href: "/risk/patches", label: t("tabs.patches") },
         ]}
       />
     </>

@@ -37,6 +37,10 @@ import type {
   MonitorMethod,
   Priority,
   NotificationKind,
+  PatchBackup,
+  PatchPostCheck,
+  PatchReboot,
+  PatchStatus,
   ProjectHealth,
   ProjectItemKind,
   ProjectPriority,
@@ -1358,3 +1362,30 @@ export const phoneStrays = pgTable("phone_strays", {
   firstSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Patch management: one check of a server's (or a device's) updates, as the patch log keeps it:
+ * what was found, whether a backup was verified first, how it stands, whether it needs a reboot, the
+ * check after, and the evidence (with screenshots attached).
+ */
+export const patchChecks = pgTable(
+  "patch_checks",
+  {
+    id: id(),
+    checkDate: date(),
+    server: text().notNull(),
+    assetId: integer().references(() => assets.id, { onDelete: "set null" }),
+    /** Whether updates were found: null when not said. */
+    updatesFound: boolean(),
+    details: text().notNull().default(""),
+    backupVerified: text().$type<PatchBackup>(),
+    status: text().$type<PatchStatus>().notNull().default("pending"),
+    rebootRequired: text().$type<PatchReboot>(),
+    postCheck: text().$type<PatchPostCheck>(),
+    evidence: text().notNull().default(""),
+    createdByName: text().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.checkDate), index().on(t.server)],
+);

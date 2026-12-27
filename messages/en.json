@@ -1860,7 +1860,8 @@
     "intro": "The risk register and the vulnerabilities found, with owners and deadlines.",
     "tabs": {
       "register": "Risk register",
-      "vulnerabilities": "Vulnerabilities"
+      "vulnerabilities": "Vulnerabilities",
+      "patches": "Patch management"
     },
     "heatmap": "Open risks by likelihood and impact",
     "likelihood": "Likelihood",
@@ -3527,5 +3528,78 @@
     "importantHint": "When an important phone is offline for some minutes in a row within office hours, Admins and IT Admins are told by the bell and email, and again when it is back. Short drops and anything outside office hours are not told.",
     "via": "Reaches Elastix through",
     "viaShort": "through {via}"
+  },
+  "patches": {
+    "add": "Log patch check",
+    "edit": "Edit patch check",
+    "saved": "Patch check saved.",
+    "checkDate": "Check date",
+    "server": "Server",
+    "serverHint": "The server or device checked, as you name it (Exchange Server, IT Manager Laptop).",
+    "asset": "Asset",
+    "assetHint": "The asset it is, to link to its page.",
+    "updatesFound": "Updates found",
+    "yes": "Yes",
+    "no": "No",
+    "details": "KB / update details",
+    "detailsHint": "The updates found or installed, with their KB numbers.",
+    "backupVerified": "Backup verified",
+    "status": "Patch status",
+    "rebootRequired": "Reboot required",
+    "postCheck": "Post-patch check",
+    "evidence": "Evidence",
+    "evidenceHint": "What shows it: when the screenshots were taken, an email, a reference.",
+    "screenshots": "Screenshots and documents",
+    "screenshotsAfter": "Save first, then open it again to attach screenshots.",
+    "files": "{count, plural, one {# file} other {# files}}",
+    "statuses": {
+      "pending": "Pending",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "up_to_date": "Up to date",
+      "failed": "Failed"
+    },
+    "backup": {
+      "yes": "Yes",
+      "no": "No",
+      "pending": "Pending",
+      "na": "N/A"
+    },
+    "reboot": {
+      "yes": "Yes",
+      "no": "No",
+      "pending": "Pending"
+    },
+    "post": {
+      "healthy": "Healthy",
+      "pending": "Pending",
+      "issue": "Issue"
+    },
+    "summary": {
+      "pending": "Servers with patches pending",
+      "servers": "of {count} servers",
+      "reboot": "Waiting for a reboot",
+      "issues": "Failed or with an issue",
+      "lastCheck": "Last check"
+    },
+    "latestTitle": "Latest check of each server",
+    "import": "Import from Excel",
+    "importHint": "An Excel patch log with the headings Check Date, Server Name, Updates Found, KB / Update Details, Backup Verified, Patch Status, Reboot Required, Post-Patch Check and Evidence. A blank date takes the one above it. Checks already here are not added again.",
+    "importFile": "Patch log (.xlsx)",
+    "importCheck": "Check the file",
+    "importApply": "{count, plural, one {Import # check} other {Import # checks}}",
+    "imported": "{count, plural, one {# check imported.} other {# checks imported.}}",
+    "cancel": "Cancel",
+    "planAdd": "{count, plural, =0 {Nothing new to add.} one {# check to add.} other {# checks to add.}}",
+    "planAlready": "{count, plural, one {# is already here and will be left out.} other {# are already here and will be left out.}}",
+    "problems": {
+      "noHeadings": "No headings found: the sheet needs at least Server Name and Patch Status.",
+      "noServer": "Row {row} has no server name and is left out."
+    },
+    "importErrors": {
+      "fileType": "That is not an Excel workbook (.xlsx).",
+      "fileSize": "The file is too large.",
+      "fileEmpty": "The file is empty."
+    }
   }
 }
