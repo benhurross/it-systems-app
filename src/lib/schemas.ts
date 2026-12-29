@@ -44,7 +44,7 @@ import {
   PATCH_REBOOT,
   PATCH_STATUSES,
 } from "./domain";
-import { ROLES } from "./permissions";
+import { NEEDS_EMPLOYEE, ROLES } from "./permissions";
 import { assetSpecs } from "./asset-specs";
 import { LABEL_DPIS } from "./label-sizes";
 import { TOOL_KEYS, TOOL_MODES } from "./tools";
@@ -659,7 +659,7 @@ export const userCreate = z
     employeeId: optionalId,
     password,
   })
-  .refine((u) => u.role !== "employee" || u.employeeId !== null, {
+  .refine((u) => !NEEDS_EMPLOYEE.includes(u.role) || u.employeeId !== null, {
     message: "validation.employeeRequired",
     path: ["employeeId"],
   });

@@ -23,7 +23,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { can, type Area } from "./permissions";
+import { can, canEdit, type Area } from "./permissions";
 
 export type NavItem = {
   key:
@@ -54,12 +54,16 @@ export type NavItem = {
   icon: LucideIcon;
   /** Narrower than its group's: only roles reaching this area see it. */
   area?: Area;
+  /** Hidden from roles that also reach this area, as its group's hiddenWith. */
+  hiddenWith?: Area;
+  /** Only for roles that work in the group's area, not those who only look (an Executive). */
+  workers?: boolean;
 };
 
 export type NavGroup = {
   key: "overview" | "serviceDesk" | "infrastructure" | "management" | "self" | "workspace" | "system";
   area: Area;
-  /** Hidden from roles that also reach this area; self service is for people outside IT. */
+  /** Hidden from roles that work in this area; self service is for people outside IT. */
   hiddenWith?: Area;
   items: NavItem[];
 };
@@ -70,7 +74,7 @@ export const NAV: NavGroup[] = [
     area: "it",
     items: [
       { key: "dashboard", href: "/", icon: LayoutDashboard },
-      { key: "myWork", href: "/my-work", icon: ListTodo },
+      { key: "myWork", href: "/my-work", icon: ListTodo, workers: true },
       { key: "kpis", href: "/kpis", icon: Target },
     ],
   },
@@ -112,10 +116,11 @@ export const NAV: NavGroup[] = [
     area: "request",
     hiddenWith: "it",
     items: [
-      { key: "home", href: "/home", icon: LayoutDashboard },
+      // An Executive, who only looks at IT, raises requests here; the rest they find under IT.
+      { key: "home", href: "/home", icon: LayoutDashboard, hiddenWith: "it" },
       { key: "myRequests", href: "/requests", icon: Inbox },
       { key: "newRequest", href: "/requests/new", icon: SquarePen },
-      { key: "knowledge", href: "/knowledge", icon: BookOpen },
+      { key: "knowledge", href: "/knowledge", icon: BookOpen, hiddenWith: "it" },
     ],
   },
   {
@@ -132,9 +137,11 @@ export const NAV: NavGroup[] = [
 ];
 
 export function navFor(role: string | null | undefined): NavGroup[] {
-  return NAV.filter((g) => can(role, g.area) && !(g.hiddenWith && can(role, g.hiddenWith))).map((g) => ({
+  return NAV.filter((g) => can(role, g.area) && !(g.hiddenWith && canEdit(role, g.hiddenWith))).map((g) => ({
     ...g,
-    items: g.items.filter((i) => !i.area || can(role, i.area)),
+    items: g.items.filter(
+      (i) => (!i.area || can(role, i.area)) && !(i.hiddenWith && can(role, i.hiddenWith)) && (!i.workers || canEdit(role, g.area)),
+    ),
   }));
 }
 

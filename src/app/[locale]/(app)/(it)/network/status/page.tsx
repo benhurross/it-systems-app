@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/read-only";
 import { CircleAlert, CircleCheck, Gauge, Network, PauseCircle, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -32,6 +33,7 @@ export default function NetworkStatusPage() {
   const format = useFormat();
   const lookups = useLookups();
   const user = useCurrentUser();
+  const readOnly = useReadOnly();
   const { data, isLoading, dataUpdatedAt } = useApi<NetworkStatus>("/network", { refetchInterval: 10_000 });
   const { data: alerts = [] } = useApi<Alert[]>("/alerts", { refetchInterval: 10_000 });
   const check = useApiMutation(
@@ -98,6 +100,7 @@ export default function NetworkStatusPage() {
       cell: (info) => {
         const device = info.row.original;
         const busy = check.isPending && check.variables?.id === device.id;
+        if (readOnly) return null;
         return (
           <Button
             variant="ghost"

@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { DateField, FormDialog, NumberField, SelectField, TextareaField, TextField } from "@/components/form";
 import { useCurrentUser } from "@/components/app-shell/current-user";
-import { can } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +56,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
       : { name: "", status: "planned", type: "implementation", priority: "medium", health: "on_track", ownerId: null },
   });
   // Only an Admin gives a project another owner.
-  const admin = can(useCurrentUser().role, "manager");
+  const admin = canEdit(useCurrentUser().role, "manager");
   const save = useApiMutation(
     (values: z.output<typeof projectInput>) =>
       project

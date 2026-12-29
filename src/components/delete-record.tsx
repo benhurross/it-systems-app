@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "./read-only";
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -50,6 +51,7 @@ export function DeleteRecord({
   onOpenChange?: (open: boolean) => void;
 }) {
   const t = useTranslations("common");
+  const readOnly = useReadOnly();
   const words = labels ?? { action: t("delete"), confirm: t("confirmDelete", { name }), done: t("deleted", { name }) };
   const [asked, setAsked] = useState(false);
   const controlled = open !== undefined;
@@ -78,6 +80,7 @@ export function DeleteRecord({
       onDeleted?.();
     },
   });
+  if (readOnly) return null;
   return (
     <>
       {!controlled && (

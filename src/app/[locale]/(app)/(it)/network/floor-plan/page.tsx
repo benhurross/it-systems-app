@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Editors } from "@/components/read-only";
 import { Box, Download, Ellipsis, Map as MapIcon, Maximize, Move, Pencil, Plus, Server, Settings2, Square, Upload, X, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -84,10 +85,12 @@ function FloorPlans() {
   const planId = plans?.some((p) => p.id === chosen) ? chosen : (plans?.[0]?.id ?? null);
 
   const upload = (
-    <Button variant={plans?.length ? "outline" : "default"} onClick={() => setUploading(true)}>
-      <Upload />
-      {t("upload")}
-    </Button>
+    <Editors>
+      <Button variant={plans?.length ? "outline" : "default"} onClick={() => setUploading(true)}>
+        <Upload />
+        {t("upload")}
+      </Button>
+    </Editors>
   );
   return (
     <>
@@ -442,11 +445,13 @@ function PlanView({
           </div>
         )}
         <div className="ms-auto flex flex-wrap items-center gap-2">
+          <Editors>
           <Button onClick={() => setPlacing({})}>
             <Plus />
             {t("addOutlet")}
           </Button>
           {upload}
+          </Editors>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" aria-label={t("more")}>
@@ -454,14 +459,16 @@ function PlanView({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setDialog("settings")}>
-                <Settings2 />
-                {t("settings")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setDialog("replace")}>
-                <Upload />
-                {t("replaceDrawing")}
-              </DropdownMenuItem>
+              <Editors>
+                <DropdownMenuItem onSelect={() => setDialog("settings")}>
+                  <Settings2 />
+                  {t("settings")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setDialog("replace")}>
+                  <Upload />
+                  {t("replaceDrawing")}
+                </DropdownMenuItem>
+              </Editors>
               <DropdownMenuItem asChild>
                 <a href={`/api/floor-plans/${plan.id}/export`} download>
                   <Download />
@@ -495,10 +502,12 @@ function PlanView({
                   <Switch id={`${problemsId}-focus`} checked={networkOnly} onCheckedChange={setNetworkOnly} />
                   <Label htmlFor={`${problemsId}-focus`}>{t("networkOnly")}</Label>
                 </div>
+                <Editors>
                 <Button variant="ghost" size="sm" onClick={() => setPlacing({ rack: true })}>
                   <Server />
                   {t("placeRack")}
                 </Button>
+                </Editors>
               </>
             )}
             <div role="group" aria-label={t("zoom")} className={cn("flex items-center gap-1", svg && "hidden")}>
@@ -869,6 +878,7 @@ function OutletCard({
           </ul>
         )}
         <div className="flex flex-wrap gap-2">
+          <Editors>
           <Button size="sm" variant="outline" onClick={onEdit}>
             <Pencil />
             {t("edit")}
@@ -877,6 +887,7 @@ function OutletCard({
             <Move />
             {t("move")}
           </Button>
+          </Editors>
           {outlet.switchNo !== null && (
             <Button size="sm" variant="ghost" onClick={() => onSwitch(outlet.switchNo!)}>
               {t("sameSwitch", { number: outlet.switchNo })}

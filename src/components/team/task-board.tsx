@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/read-only";
 import { PersonAvatar } from "@/components/person";
 import { CalendarClock, ChevronsLeftRight, ChevronsRightLeft, FolderKanban, Lock, MessageSquare, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -44,7 +45,8 @@ export function TaskBoard({
   const t = useTranslations("team");
   const [over, setOver] = useState<TaskStatus | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
-  const mayMove = (task: TeamTask, to: TaskStatus) => (member ? memberMayMove(task.status, to) : task.status !== to);
+  const readOnly = useReadOnly();
+  const mayMove = (task: TeamTask, to: TaskStatus) => !readOnly && (member ? memberMayMove(task.status, to) : task.status !== to);
   const label = (s: TaskStatus) => t(`${member ? "memberStatuses" : "statuses"}.${s}`);
   const folded = useFolded(member ? "member" : "manager");
   // Folded columns are slim where the four stand side by side; the others share the room.

@@ -1,7 +1,8 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { promisify } from "node:util";
 import { gzip as gzipCallback } from "node:zlib";
 import { z } from "zod";
-import { can, type Area } from "@/lib/permissions";
+import { can, canEdit, type Area } from "@/lib/permissions";
 import type { SessionUser } from "./auth";
 import { currentSession, currentUser } from "./current-user";
 
@@ -23,7 +24,19 @@ export async function requireUser(area: Area): Promise<SessionUser> {
   const user = await currentUser();
   if (!user) throw new HttpError(401, "Sign in required");
   if (!can(user.role, area)) throw forbidden();
+  mayWrite(user.role, area);
   return user;
+}
+
+/** The method of the request a route handler is answering, so a read-only role is held to reading. */
+const method = new AsyncLocalStorage<string>();
+const READS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/** A read-only role may read anything it sees, but change only what is its own (its requests). */
+function mayWrite(role: string | null | undefined, area: Area) {
+  if (canEdit(role, area)) return;
+  if (READS.has(method.getStore() ?? "POST")) return;
+  throw forbidden("readOnly");
 }
 
 /** As requireUser, with the sign-in itself: for what acts on where one is signed in. */
@@ -31,6 +44,7 @@ export async function requireSession(area: Area) {
   const found = await currentSession();
   if (!found) throw new HttpError(401, "Sign in required");
   if (!can(found.user.role, area)) throw forbidden();
+  mayWrite(found.user.role, area);
   return found;
 }
 
@@ -58,7 +72,7 @@ async function json(req: Request, value: unknown) {
 
 /** Wraps a route handler: returns plain values as JSON and maps known errors to status codes. */
 export function handler<C = unknown>(fn: (req: Request, ctx: C) => Promise<unknown>) {
-  return async (req: Request, ctx: C): Promise<Response> => {
+  return (req: Request, ctx: C): Promise<Response> => method.run(req.method, async () => {
     try {
       const result = await fn(req, ctx);
       return result instanceof Response ? result : json(req, result);
@@ -73,7 +87,7 @@ export function handler<C = unknown>(fn: (req: Request, ctx: C) => Promise<unkno
       if (pgCode(error) === "23503") return Response.json({ error: "A linked record does not exist" }, { status: 400 });
       throw error;
     }
-  };
+  });
 }
 
 export async function body<T extends z.ZodType>(req: Request, schema: T): Promise<z.infer<T>> {

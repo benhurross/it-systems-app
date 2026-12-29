@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors, useReadOnly } from "@/components/read-only";
 import { Hint } from "@/components/hint";
 import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -24,7 +25,7 @@ import { api } from "@/lib/api";
 import type { Leaver } from "@/lib/api-types";
 import { isoDate } from "@/lib/dates";
 import { OFFBOARDING_TASKS } from "@/lib/domain";
-import { can } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { forwardingDaysLeft, forwardingEnds, leaverState, type LeaverState } from "@/lib/people";
 
 type Row = Leaver & { state: LeaverState; daysLeft: number };
@@ -43,7 +44,7 @@ export default function OffboardingPage() {
   const rows: Row[] = data.map((l) => ({ ...l, state: leaverState(l, today), daysLeft: forwardingDaysLeft(l.resignationDate, today) }));
   const open = rows.find((l) => l.id === openId);
   // Records ticked for deleting: Admins only, and the server holds to it too.
-  const mayDelete = can(useCurrentUser().role, "manager");
+  const mayDelete = canEdit(useCurrentUser().role, "manager");
   const chosenState = useChosen();
   const { chosen } = chosenState;
   const [deleting, setDeleting] = useState(false);
@@ -178,6 +179,7 @@ function LeaverSheet({ leaver, onClose }: { leaver: Row; onClose: () => void }) 
   const lookups = useLookups();
   const [tasks, setTasks] = useState(leaver.tasks);
   const [notes, setNotes] = useState(leaver.notes ?? "");
+  const readOnly = useReadOnly();
   // Each save carries the whole checklist, so saves for one leaver run in order.
   const scope = `leaver-${leaver.id}`;
   const update = useApiMutation(
@@ -226,6 +228,7 @@ function LeaverSheet({ leaver, onClose }: { leaver: Row; onClose: () => void }) 
                 <Checkbox
                   id={`leaver-${task}`}
                   checked={!!tasks[task]}
+                  disabled={readOnly}
                   onCheckedChange={(checked) => {
                     const next = { ...tasks, [task]: checked === true };
                     setTasks(next);
@@ -240,10 +243,12 @@ function LeaverSheet({ leaver, onClose }: { leaver: Row; onClose: () => void }) 
           </div>
           <div className="space-y-2">
             <Label htmlFor="leaver-notes">{t("people.offboarding.notes")}</Label>
-            <Textarea id="leaver-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
-            <Button size="sm" variant="outline" onClick={() => saveNotes.mutate(notes)} disabled={saveNotes.isPending}>
-              {t("people.offboarding.saveNotes")}
-            </Button>
+            <Textarea id="leaver-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} readOnly={readOnly} />
+            <Editors>
+              <Button size="sm" variant="outline" onClick={() => saveNotes.mutate(notes)} disabled={saveNotes.isPending}>
+                {t("people.offboarding.saveNotes")}
+              </Button>
+            </Editors>
           </div>
         </div>
       </SheetContent>

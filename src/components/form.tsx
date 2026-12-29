@@ -30,6 +30,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type messages from "../../messages/en.json";
+import { useReadOnly } from "./read-only";
 
 type ValidationKey = keyof (typeof messages)["validation"];
 const NONE = "__none";
@@ -50,10 +51,17 @@ export function Form<TIn extends FieldValues, TOut extends FieldValues = TIn>({
   className?: string;
   children: ReactNode;
 }) {
+  const readOnly = useReadOnly();
   return (
     <FormProvider {...form}>
-      <form id={id} onSubmit={form.handleSubmit(onSubmit)} className={className} noValidate>
-        {children}
+      <form id={id} onSubmit={readOnly ? (e) => e.preventDefault() : form.handleSubmit(onSubmit)} className={className} noValidate>
+        {readOnly ? (
+          <fieldset disabled className="contents">
+            {children}
+          </fieldset>
+        ) : (
+          children
+        )}
       </form>
     </FormProvider>
   );
@@ -361,6 +369,7 @@ export function FormDialog<TIn extends FieldValues, TOut extends FieldValues = T
 }) {
   const t = useTranslations("common");
   const id = useId();
+  const readOnly = useReadOnly();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -379,13 +388,15 @@ export function FormDialog<TIn extends FieldValues, TOut extends FieldValues = T
           <FieldGroup>{children}</FieldGroup>
         </Form>
         <DialogFooter>
-          {extra && <div className="flex sm:me-auto">{extra}</div>}
+          {extra && !readOnly && <div className="flex sm:me-auto">{extra}</div>}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t("cancel")}
+            {readOnly ? t("close") : t("cancel")}
           </Button>
-          <Button type="submit" form={id} disabled={pending}>
-            {submitLabel ?? t("save")}
-          </Button>
+          {!readOnly && (
+            <Button type="submit" form={id} disabled={pending}>
+              {submitLabel ?? t("save")}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

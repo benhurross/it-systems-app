@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { can } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { CommandMenu } from "./command-menu";
 import { useCurrentUser } from "./current-user";
 import { DisplayMenu } from "./display-menu";
@@ -18,7 +18,7 @@ import { UserMenu } from "./user-menu";
 export function Topbar() {
   const t = useTranslations();
   const user = useCurrentUser();
-  const it = can(user.role, "it");
+  const it = canEdit(user.role, "it");
   const [creating, setCreating] = useState(false);
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { Editors } from "@/components/read-only";
 import { useTranslations } from "next-intl";
 import { use, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
@@ -52,11 +53,13 @@ export default function LicensePage({ params }: PageProps<"/[locale]/software/[i
           <h1 className="text-2xl font-semibold tracking-tight">{license.product}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Editors>
           <Button variant="outline" onClick={() => setDialog("edit")}>
             <Pencil />
             {t("common.edit")}
           </Button>
           <DeleteRecord path={`/licenses/${license.id}`} name={license.product} detail={t("software.deleteDetail")} onDeleted={() => router.push("/software")} />
+          </Editors>
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
@@ -84,10 +87,12 @@ export default function LicensePage({ params }: PageProps<"/[locale]/software/[i
             <CardTitle>
               {t("software.devices")} ({format.number(license.devices.length)})
             </CardTitle>
+            <Editors>
             <Button size="sm" onClick={() => setDialog("install")}>
               <Plus />
               {t("software.install")}
             </Button>
+            </Editors>
           </CardHeader>
           <CardContent>
             {license.devices.length === 0 ? (
@@ -100,6 +105,7 @@ export default function LicensePage({ params }: PageProps<"/[locale]/software/[i
                       <span className="font-medium">{d.name}</span>
                       {d.assignedName && <span className="text-muted-foreground"> · {d.assignedName}</span>}
                     </Link>
+                    <Editors>
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -108,6 +114,7 @@ export default function LicensePage({ params }: PageProps<"/[locale]/software/[i
                     >
                       <Trash2 />
                     </Button>
+                    </Editors>
                   </li>
                 ))}
               </ul>

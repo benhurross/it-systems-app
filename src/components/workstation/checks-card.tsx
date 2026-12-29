@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors } from "@/components/read-only";
 import { ClipboardCheck, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -52,10 +53,12 @@ export function WorkstationChecksCard({ assetId, employeeId }: { assetId?: numbe
       </CardContent>
       {assetId && (
         <CardFooter>
+          <Editors>
           <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
             <Plus />
             {t("new")}
           </Button>
+          </Editors>
         </CardFooter>
       )}
       {creating && assetId && <CheckDialog assetId={assetId} onClose={() => setCreating(false)} />}

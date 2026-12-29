@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Editors } from "@/components/read-only";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { use, useState, type ReactNode } from "react";
@@ -58,6 +59,7 @@ export default function ChangePage({ params }: PageProps<"/[locale]/changes/[id]
           <h1 className="text-2xl font-semibold tracking-tight">{change.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Editors>
           {!closed && (
             <Button variant="outline" onClick={() => setEditing(true)}>
               <Pencil />
@@ -76,6 +78,7 @@ export default function ChangePage({ params }: PageProps<"/[locale]/changes/[id]
             </Button>
           )}
           <DeleteRecord path={`/changes/${change.id}`} name={`${ref("change", change.id)} ${change.title}`} detail={t("changes.deleteDetail")} onDeleted={() => router.push("/changes")} />
+          </Editors>
         </div>
       </div>
       {closed && <p className="text-sm text-muted-foreground">{t("changes.closedNote")}</p>}

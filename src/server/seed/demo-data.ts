@@ -46,6 +46,9 @@ export const DEMO_ACCOUNTS = [
   { email: "employee@applus.test", name: "Nora Al-Otaibi", role: "employee", department: "finance", location: "jeddah", jobTitle: "Accountant" },
 ] as const;
 
+/** The Executive's account, given to someone in the executive team: they look at IT and raise requests. */
+export const DEMO_EXECUTIVE = "exec@applus.test";
+
 export const TICKET_TEMPLATES: Record<string, { subjects: string[]; resolution: string; weight: number }> = {
   email: {
     weight: 24,

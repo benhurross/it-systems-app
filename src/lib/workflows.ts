@@ -1,5 +1,5 @@
 import type { ChangeStatus, PurchaseStatus, TicketStatus } from "./domain";
-import { can } from "./permissions";
+import { canEdit } from "./permissions";
 
 const TICKET_FLOW: Record<TicketStatus, readonly TicketStatus[]> = {
   open: ["in_progress", "on_hold", "resolved"],
@@ -14,7 +14,7 @@ const TICKET_FLOW: Record<TicketStatus, readonly TicketStatus[]> = {
  * ticket can only confirm a resolution (closing it) or say it is not fixed (reopening it).
  */
 export function nextStatuses(role: string | null | undefined, from: TicketStatus): readonly TicketStatus[] {
-  if (can(role, "it")) return TICKET_FLOW[from];
+  if (canEdit(role, "it")) return TICKET_FLOW[from];
   return from === "resolved" ? ["closed", "open"] : [];
 }
 

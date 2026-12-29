@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors } from "@/components/read-only";
 import { ChevronLeft, ChevronRight, CircleAlert, Gauge, Landmark, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -111,6 +112,7 @@ export default function BudgetPage() {
                           {format.currency(line.budget - line.committed)}
                         </TableCell>
                         <TableCell className="text-end">
+                          <Editors>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -119,6 +121,7 @@ export default function BudgetPage() {
                           >
                             {t("set")}
                           </Button>
+                          </Editors>
                         </TableCell>
                       </TableRow>
                     );

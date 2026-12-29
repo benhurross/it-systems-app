@@ -25,7 +25,7 @@ const sessionsOf = async (userId: string) =>
 describe("user management", () => {
   it("lists every account with its linked employee", async () => {
     const rows = await listUsers();
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(6);
     expect(rows.find((u) => u.email === "employee@applus.test")?.employeeName).toBe("Nora Al-Otaibi");
   });
 
@@ -90,6 +90,8 @@ describe("user management", () => {
     }
     // Nor a new Admin; another IT Admin, yes.
     await expect(createUser(userCreate.parse({ name: "New Boss", email: "boss@applus.test", password: "Long-Enough-Pass-1", role: "admin", employeeId: null }), itAdmin)).rejects.toMatchObject({ status: 403 });
+    // Nor an Executive, who sees Team Management, as an IT Admin does not.
+    await expect(updateUser(helpdesk.id, { role: "executive" }, itAdmin)).rejects.toMatchObject({ status: 403 });
     const made = await createUser(userCreate.parse({ name: "New Tech", email: "newtech@applus.test", password: "Long-Enough-Pass-1", role: "it_admin", employeeId: null }), itAdmin);
     expect(made.role).toBe("it_admin");
     // And not themselves (no one changes their own role).

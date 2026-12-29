@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors, useReadOnly } from "@/components/read-only";
 import { Hint } from "@/components/hint";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, Camera, CheckCircle2, HandHelping, ImageOff, Minus, Plus, Printer, Trash2 } from "lucide-react";
@@ -67,6 +68,7 @@ function Editor({ card }: { card: IdCardDetail }) {
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const lines = useCardLines({ ...draft, number: draft.number || null });
   const [dialog, setDialog] = useState<"photo" | "printed" | "delete" | null>(null);
+  const readOnly = useReadOnly();
   const nameId = useId();
   const designationId = useId();
   const numberId = useId();
@@ -122,10 +124,12 @@ function Editor({ card }: { card: IdCardDetail }) {
             </p>
           )}
         </div>
+        <Editors>
         <Button variant="outline" onClick={() => setDialog("delete")}>
           <Trash2 />
           {t("common.delete")}
         </Button>
+        </Editors>
       </div>
 
       {(!front || !back) && (
@@ -170,10 +174,12 @@ function Editor({ card }: { card: IdCardDetail }) {
               </figure>
             </div>
             {!photo && <p className="text-sm text-warning">{t("idCards.noPhoto")}</p>}
+            <Editors>
             <Button variant="outline" onClick={() => setDialog("photo")}>
               <Camera />
               {photo ? t("idCards.changePhoto") : t("idCards.addPhoto")}
             </Button>
+            </Editors>
           </CardContent>
         </Card>
 
@@ -188,6 +194,7 @@ function Editor({ card }: { card: IdCardDetail }) {
               // The header sits inside the form, so the form spaces the card's parts itself.
               className="flex flex-col gap-6"
             >
+              <fieldset disabled={readOnly} className="contents">
               <CardHeader>
                 <CardTitle>
                   {t("idCards.text")}
@@ -270,6 +277,7 @@ function Editor({ card }: { card: IdCardDetail }) {
                   {!draft.number && <p className="text-xs text-muted-foreground">{t("idCards.noNumber")}</p>}
                 </div>
               </CardContent>
+              <Editors>
               <CardFooter className="flex-wrap justify-end gap-2">
                 {dirty && <span className="me-auto text-sm text-muted-foreground">{t("idCards.unsaved")}</span>}
                 <Button type="button" variant="outline" disabled={!dirty} onClick={() => setDraft(saved)}>
@@ -279,6 +287,8 @@ function Editor({ card }: { card: IdCardDetail }) {
                   {t("common.save")}
                 </Button>
               </CardFooter>
+              </Editors>
+              </fieldset>
             </form>
           </Card>
 
@@ -308,10 +318,12 @@ function Editor({ card }: { card: IdCardDetail }) {
                     </p>
                   ) : (
                     <div className="space-y-1">
+                      <Editors>
                       <Button disabled={dirty || printed.isPending} onClick={() => setDialog("printed")}>
                         <CheckCircle2 />
                         {t("idCards.markPrinted")}
                       </Button>
+                      </Editors>
                       <p className="text-xs text-muted-foreground">
                         {card.ticketId ? t("idCards.markPrintedTicket") : card.joinerId ? t("idCards.markPrintedJoiner") : t("idCards.markPrintedPlain")}
                       </p>
@@ -331,10 +343,12 @@ function Editor({ card }: { card: IdCardDetail }) {
                       <p className="text-muted-foreground">{t("idCards.awaitingConfirmation", { name: card.personName, ref: ref("ticket", card.ticketId) })}</p>
                     ) : (
                       <div className="flex flex-wrap items-center gap-1.5">
+                        <Editors>
                         <Button variant="outline" disabled={handOver.isPending} onClick={() => handOver.mutate(undefined)}>
                           <HandHelping />
                           {t("idCards.markHandedOver")}
                         </Button>
+                        </Editors>
                         <Hint>{t("idCards.markHandedOverHint")}</Hint>
                       </div>
                     )}

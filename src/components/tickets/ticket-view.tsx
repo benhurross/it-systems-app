@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/read-only";
 import { Person } from "@/components/person";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, BookOpen, IdCard, Star } from "lucide-react";
@@ -227,6 +228,7 @@ function ConfirmFix({ ticket }: { ticket: TicketDetail }) {
 }
 
 function Conversation({ ticket }: { ticket: TicketDetail }) {
+  const readOnly = useReadOnly();
   const t = useTranslations("tickets");
   const format = useFormat();
   const [text, setText] = useState("");
@@ -256,6 +258,7 @@ function Conversation({ ticket }: { ticket: TicketDetail }) {
             ))}
           </ol>
         )}
+        {!readOnly && (
         <form
           className="space-y-2"
           onSubmit={(e) => {
@@ -270,6 +273,7 @@ function Conversation({ ticket }: { ticket: TicketDetail }) {
             </Button>
           </div>
         </form>
+        )}
       </CardContent>
     </Card>
   );
@@ -314,6 +318,7 @@ function Details({ ticket, mode }: { ticket: TicketDetail; mode: Mode }) {
   const format = useFormat();
   const lookups = useLookups();
   const it = mode === "it";
+  const readOnly = useReadOnly();
   const { data: staff = [] } = useApi<Staff[]>(it ? "/staff" : null);
   const { data: assets = [] } = useApi<Asset[]>(it ? "/assets" : null);
   const update = useApiMutation((body: Record<string, unknown>) => api(`/tickets/${ticket.id}`, { method: "PATCH", body }), {
@@ -324,7 +329,7 @@ function Details({ ticket, mode }: { ticket: TicketDetail; mode: Mode }) {
   const reachable = (linked ? [linked] : assets.filter((a) => a.assignedTo === ticket.requesterId && a.status !== "retired")).filter((a) => a.anydeskId);
 
   const edit = (label: string, value: string, options: { value: string; label: string }[], onChange: (v: string) => void) => (
-    <Select value={value} onValueChange={onChange} disabled={update.isPending}>
+    <Select value={value} onValueChange={onChange} disabled={update.isPending || readOnly}>
       <SelectTrigger aria-label={label} size="sm" className="w-full">
         <SelectValue />
       </SelectTrigger>

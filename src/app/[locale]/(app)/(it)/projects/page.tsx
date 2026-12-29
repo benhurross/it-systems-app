@@ -11,7 +11,7 @@ import { TaskProgress } from "@/components/projects/progress-cell";
 import { useCurrentUser } from "@/components/app-shell/current-user";
 import { ProjectDialog } from "@/components/projects/project-dialogs";
 import { HEALTH_TONE } from "@/components/projects/project-sections";
-import { can } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/hooks/use-api";
@@ -99,7 +99,7 @@ export default function ProjectsPage() {
         description={t("projects.intro")}
         actions={
           // Only an Admin starts a project; the server holds to it too.
-          can(me.role, "manager") && (
+          canEdit(me.role, "manager") && (
             <Button onClick={() => setAdding(true)}>
               <Plus />
               {t("projects.new")}

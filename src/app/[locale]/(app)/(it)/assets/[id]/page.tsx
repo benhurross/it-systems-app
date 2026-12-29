@@ -1,6 +1,7 @@
 "use client";
 
 import { Archive, ArrowLeft, ArrowRightLeft, Network, Pencil, Tag } from "lucide-react";
+import { Editors } from "@/components/read-only";
 import { useTranslations } from "next-intl";
 import { use, useState, type ReactNode } from "react";
 import { AttachmentList, AttachmentsCard } from "@/components/attachments";
@@ -90,6 +91,7 @@ export default function AssetPage({ params }: PageProps<"/[locale]/assets/[id]">
               {t("assets.tags.printTag")}
             </Link>
           </Button>
+          <Editors>
           <Button variant="outline" onClick={() => setDialog("edit")}>
             <Pencil />
             {t("common.edit")}
@@ -108,6 +110,7 @@ export default function AssetPage({ params }: PageProps<"/[locale]/assets/[id]">
             </>
           )}
           <DeleteRecord impact={`asset/${asset.id}`} path={`/assets/${asset.id}`} name={asset.name} detail={t("assets.deleteDetail")} onDeleted={() => router.push("/assets/inventory")} />
+          </Editors>
         </div>
       </div>
 

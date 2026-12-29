@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/read-only";
 import { Hint } from "@/components/hint";
 import { IdCard, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -25,7 +26,7 @@ import { api } from "@/lib/api";
 import type { Joiner } from "@/lib/api-types";
 import { ONBOARDING_PHASES, ONBOARDING_TASKS } from "@/lib/domain";
 import { onboardingComplete, onboardingProgress } from "@/lib/people";
-import { can } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 
 const col = columnHelper<Joiner>();
 
@@ -40,7 +41,7 @@ export default function OnboardingPage() {
   const { data = [], isLoading } = useApi<Joiner[]>("/joiners");
   const open = data.find((j) => j.id === openId);
   // Records ticked for deleting: Admins only, and the server holds to it too.
-  const mayDelete = can(useCurrentUser().role, "manager");
+  const mayDelete = canEdit(useCurrentUser().role, "manager");
   const chosenState = useChosen();
   const { chosen } = chosenState;
   const [deleting, setDeleting] = useState(false);
@@ -172,6 +173,7 @@ function JoinerSheet({ joiner, onClose }: { joiner: Joiner; onClose: () => void 
   );
   const progress = onboardingProgress(tasks);
   const finished = joiner.completedAt !== null;
+  const readOnly = useReadOnly();
 
   return (
     <Sheet open onOpenChange={(value) => !value && onClose()}>
@@ -200,7 +202,7 @@ function JoinerSheet({ joiner, onClose }: { joiner: Joiner; onClose: () => void 
                   <Checkbox
                     id={`joiner-${task.key}`}
                     checked={!!tasks[task.key]}
-                    disabled={finished}
+                    disabled={finished || readOnly}
                     onCheckedChange={(checked) => {
                       const next = { ...tasks, [task.key]: checked === true };
                       setTasks(next);
@@ -210,7 +212,7 @@ function JoinerSheet({ joiner, onClose }: { joiner: Joiner; onClose: () => void 
                   <Label htmlFor={`joiner-${task.key}`} className="font-normal">
                     {t(`enums.onboardingTask.${task.key}`)}
                   </Label>
-                  {task.key === "print_id_card" && !finished && (
+                  {task.key === "print_id_card" && !finished && !readOnly && (
                     <Button variant="outline" size="xs" className="ms-auto" disabled={card.isPending} onClick={() => card.mutate(undefined)}>
                       <IdCard />
                       {t("idCards.openForJoiner")}
@@ -228,7 +230,7 @@ function JoinerSheet({ joiner, onClose }: { joiner: Joiner; onClose: () => void 
                 <Link href={`/people/directory/${joiner.employeeId}`}>{t("people.onboarding.viewInDirectory")}</Link>
               </Button>
             )
-          ) : (
+          ) : readOnly ? null : (
             <>
               <Hint>{t("people.onboarding.completeHint", { name: joiner.name })}</Hint>
               <Button

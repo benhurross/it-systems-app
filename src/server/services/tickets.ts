@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, getTableColumns } from "drizzle-orm";
 import type { z } from "zod";
 import { ref } from "@/lib/domain";
-import { can } from "@/lib/permissions";
+import { can, canEdit } from "@/lib/permissions";
 import type { commentCreate, ticketCreate, ticketUpdate } from "@/lib/schemas";
 import { dueAt } from "@/lib/sla";
 import { isReopen, nextStatuses } from "@/lib/workflows";
@@ -37,6 +37,12 @@ function scope(user: SessionUser) {
   return eq(tickets.requesterId, user.employeeId ?? -1);
 }
 
+/** The tickets one may change: every one for IT; only their own for anyone else, an Executive too. */
+function writable(user: SessionUser) {
+  if (canEdit(user.role, "it")) return undefined;
+  return eq(tickets.requesterId, user.employeeId ?? -1);
+}
+
 /**
  * What the ticket lists show, filter on and export. The description and resolution are left for
  * the ticket itself: with the imported log they made the list many megabytes.
@@ -61,13 +67,13 @@ const listColumns = {
   assigneeName: users.name,
 };
 
-export async function listTickets(user: SessionUser) {
+export async function listTickets(user: SessionUser, options: { mine?: boolean } = {}) {
   return db
     .select(listColumns)
     .from(tickets)
     .innerJoin(employees, eq(employees.id, tickets.requesterId))
     .leftJoin(users, eq(users.id, tickets.assigneeId))
-    .where(scope(user))
+    .where(options.mine ? eq(tickets.requesterId, user.employeeId ?? -1) : scope(user))
     .orderBy(desc(tickets.createdAt));
 }
 
@@ -96,7 +102,7 @@ export async function getTicket(user: SessionUser, id: number) {
 type NewTicket = Omit<z.infer<typeof ticketCreate>, "channel"> & { channel?: string | null };
 
 export async function createTicket(user: SessionUser, input: NewTicket) {
-  const it = can(user.role, "it");
+  const it = canEdit(user.role, "it");
   const requesterId = it ? input.requesterId : user.employeeId;
   if (!requesterId) {
     throw it ? badRequest("Choose who the ticket is for") : forbidden("Your account is not linked to an employee record");
@@ -136,8 +142,8 @@ export async function createTicket(user: SessionUser, input: NewTicket) {
 }
 
 export async function updateTicket(user: SessionUser, id: number, input: z.infer<typeof ticketUpdate>) {
-  const current = one(await db.select().from(tickets).where(and(eq(tickets.id, id), scope(user))));
-  const it = can(user.role, "it");
+  const current = one(await db.select().from(tickets).where(and(eq(tickets.id, id), writable(user))));
+  const it = canEdit(user.role, "it");
   if (!it && Object.keys(input).some((k) => k !== "status" && k !== "satisfaction")) throw forbidden();
 
   const changes: Partial<typeof tickets.$inferInsert> = {};
@@ -207,7 +213,7 @@ export async function addComment(user: SessionUser, id: number, input: z.infer<t
   const [ticket] = await db
     .select({ id: tickets.id, subject: tickets.subject, requesterId: tickets.requesterId, assigneeId: tickets.assigneeId })
     .from(tickets)
-    .where(and(eq(tickets.id, id), scope(user)));
+    .where(and(eq(tickets.id, id), writable(user)));
   if (!ticket) throw notFound();
   const row = one(
     await db.insert(ticketComments).values({ ticketId: id, authorId: user.id, authorName: user.name, body: input.body }).returning(),

@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "./read-only";
 import { useMutation } from "@tanstack/react-query";
 import { Download, FileText, Image as ImageIcon, Paperclip, Trash2, Upload } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -33,7 +34,9 @@ const ACCEPT = ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg";
 const ERRORS = ["fileType", "fileSize", "fileEmpty", "fileKind"] as const;
 
 /** A record's documents: each opens, downloads or (unless read-only) is deleted; new ones upload below. */
-export function AttachmentList({ entity, entityId, readOnly }: { entity: AttachmentEntity; entityId: number; readOnly?: boolean }) {
+export function AttachmentList({ entity, entityId, readOnly: given }: { entity: AttachmentEntity; entityId: number; readOnly?: boolean }) {
+  const lookOnly = useReadOnly();
+  const readOnly = given || lookOnly;
   const t = useTranslations("attachments");
   const kinds = useTranslations("enums.attachmentKind");
   const format = useFormat();

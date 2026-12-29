@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/read-only";
 import { Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -38,6 +39,7 @@ function Team() {
   // ?task= opens one, as the emails link to it.
   const [open, setOpen] = useState<number | null>(Number(params.get("task")) || null);
   const [adding, setAdding] = useState(false);
+  const readOnly = useReadOnly();
   const toReview = tasks.filter((x) => x.status === "done").length;
   // The tab shown is kept in the address (?tab=), so a reload or a link comes back to it.
   const [tab, setTab] = useState(() => (TABS.includes(params.get("tab") as Tab) ? (params.get("tab") as Tab) : params.get("task") ? "board" : "dashboard"));
@@ -67,7 +69,7 @@ function Team() {
             {toReview > 0 && <span className="ms-1 rounded-full bg-warning-soft px-1.5 text-xs font-semibold text-warning">{t("toReviewCount", { count: toReview })}</span>}
           </TabsTrigger>
           <TabsTrigger value="planning">{t("tabs.planning")}</TabsTrigger>
-          <TabsTrigger value="settings">{t("tabs.settings")}</TabsTrigger>
+          {!readOnly && <TabsTrigger value="settings">{t("tabs.settings")}</TabsTrigger>}
         </TabsList>
         <TabsContent value="board">
           {!isLoading && tasks.length === 0 && <p className="mb-3 text-sm text-muted-foreground">{t("noTasks")}</p>}
@@ -79,9 +81,11 @@ function Team() {
         <TabsContent value="planning">
           <TeamPlanning tasks={tasks} />
         </TabsContent>
-        <TabsContent value="settings">
-          <TeamSettingsCard />
-        </TabsContent>
+        {!readOnly && (
+          <TabsContent value="settings">
+            <TeamSettingsCard />
+          </TabsContent>
+        )}
       </Tabs>
       {adding && <TaskDialog onClose={() => setAdding(false)} onSaved={setOpen} />}
       {open && <TaskSheet id={open} manager onClose={() => setOpen(null)} />}

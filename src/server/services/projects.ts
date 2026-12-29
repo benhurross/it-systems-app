@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, exists, getTableColumns, inArray, max, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { ref } from "@/lib/domain";
-import { can } from "@/lib/permissions";
+import { can, canEdit, isReadOnly } from "@/lib/permissions";
 import { spreadPhases } from "@/lib/projects";
 import { evaluationScore } from "@/lib/projects";
 import type { phaseInput, projectCreate, projectInput, projectItemInput, projectUpdateInput, recommendationInput, stakeholderInput } from "@/lib/schemas";
@@ -131,8 +131,9 @@ export async function getProject(id: number, actor: SessionUser) {
     updates,
     documents,
     /** What the actor may do here: change it (an Admin or its owner), and give its tasks (an Admin). */
-    mayEdit: mayEdit(project, actor),
-    mayPlan: isAdmin(actor),
+    // What the page offers; one who only looks (an Executive) is offered nothing to change.
+    mayEdit: !isReadOnly(actor.role) && mayEdit(project, actor),
+    mayPlan: canEdit(actor.role, "manager"),
   };
 }
 

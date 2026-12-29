@@ -75,6 +75,7 @@ const ROLE_NAMES: Record<string, Role> = {
   it: "it_staff",
   staff: "it_staff",
   employee: "employee",
+  executive: "executive",
 };
 
 const YES = new Set(["yes", "y", "true", "1", "active"]);

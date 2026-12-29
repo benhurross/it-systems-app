@@ -79,11 +79,15 @@ export const SETTINGS = [
 /** The Admins' alone: not an IT Admin's. */
 export const MANAGER = ["/settings/audit", "/team"];
 
+/** Pages that only change things: an Executive, who only looks, is kept out. */
+export const WRITERS_ONLY = ["/my-work", "/tickets/new", "/tickets/:ticket/assign", "/knowledge/new", "/knowledge/:article/edit", "/assets/discovery", "/assets/import"];
+
 export const ALLOWED: Record<Role, string[]> = {
   admin: [...IT, ...REQUEST, ...SETTINGS, ...MANAGER],
   itAdmin: [...IT, ...REQUEST, ...SETTINGS],
   it: [...IT, ...REQUEST],
   employee: REQUEST,
+  executive: [...IT.filter((r) => !WRITERS_ONLY.includes(r)), ...REQUEST, "/team"],
 };
 
 /** Where each placeholder's id comes from: the first record the role can list. */

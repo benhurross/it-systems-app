@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors } from "@/components/read-only";
 import { MoreHorizontal, PackagePlus, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -110,6 +111,7 @@ export default function PurchasesPage() {
         const next = nextPurchaseStatuses(p.status);
         const addable = p.hardware && p.status === "received" && p.inInventory < p.quantity;
         return (
+          <Editors>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={t("finance.purchases.actions", { item: p.title })}>
@@ -141,6 +143,7 @@ export default function PurchasesPage() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          </Editors>
         );
       },
     }),

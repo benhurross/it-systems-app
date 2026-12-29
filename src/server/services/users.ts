@@ -1,6 +1,6 @@
 import { asc, eq, ne } from "drizzle-orm";
 import type { z } from "zod";
-import { can } from "@/lib/permissions";
+import { can, NEEDS_EMPLOYEE, type Role } from "@/lib/permissions";
 import type { userCreate, userUpdate } from "@/lib/schemas";
 import { audit } from "../audit";
 import { auth, type SessionUser } from "../auth";
@@ -37,6 +37,8 @@ function mayManage(actor: SessionUser, target: { role: string | null } | null, r
   if (can(actor.role, "manager")) return;
   if (target?.role === "admin") throw notFound();
   if (role === "admin") throw forbidden("Only an Admin can give the Admin role");
+  // An Executive sees Team Management, which an IT Admin does not.
+  if (role === "executive" && target?.role !== "executive") throw forbidden("Only an Admin can give the Executive role");
 }
 
 /** An account the actor may manage; an Admin's, to an IT Admin, is not there. */
@@ -69,7 +71,7 @@ export async function updateUser(id: string, input: z.infer<typeof userUpdate>, 
   }
   const role = input.role ?? current.role;
   const employeeId = input.employeeId === undefined ? current.employeeId : input.employeeId;
-  if (role === "employee" && employeeId === null) throw badRequest("validation.employeeRequired");
+  if (NEEDS_EMPLOYEE.includes(role as Role) && employeeId === null) throw badRequest("validation.employeeRequired");
 
   const notes: string[] = [];
   await db.transaction(async (tx) => {

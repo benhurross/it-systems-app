@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/read-only";
 import { Person, PersonAvatar } from "@/components/person";
 import { Check, CornerUpLeft, Lock, Pencil, Play, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -136,6 +137,7 @@ function Facts({ task, manager }: { task: TeamTaskDetail; manager: boolean }) {
 
 /** What can be done to the task now, by this person. */
 function Actions({ task, manager, onEdit }: { task: TeamTaskDetail; manager: boolean; onEdit: () => void }) {
+  const readOnly = useReadOnly();
   const t = useTranslations("team");
   const ids = useId();
   const [progress, setProgress] = useState(task.progress);
@@ -152,6 +154,7 @@ function Actions({ task, manager, onEdit }: { task: TeamTaskDetail; manager: boo
   const open = status === "todo" || status === "in_progress";
   const busy = act.isPending;
 
+  if (readOnly) return null;
   return (
     <div className="space-y-4">
       {/* While asking for a comment (done, or sent back), only that form's buttons show. */}

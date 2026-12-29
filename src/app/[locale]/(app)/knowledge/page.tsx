@@ -20,7 +20,7 @@ import { useLookups } from "@/hooks/use-lookups";
 import { Link } from "@/i18n/navigation";
 import type { Article } from "@/lib/api-types";
 import { isoDate } from "@/lib/dates";
-import { can } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 
 const ALL = "__all";
 
@@ -30,7 +30,7 @@ export default function KnowledgePage() {
   const format = useFormat();
   const lookups = useLookups();
   const user = useCurrentUser();
-  const it = can(user.role, "it");
+  const it = canEdit(user.role, "it");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
   const { data = [], isLoading } = useApi<Article[]>("/kb");

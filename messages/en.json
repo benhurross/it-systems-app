@@ -153,6 +153,7 @@
     "admin": "Admin",
     "it_admin": "IT Admin",
     "it_staff": "IT staff",
+    "executive": "Executive",
     "employee": "Employee"
   },
   "command": {
@@ -205,7 +206,8 @@
     "goHome": "Go to your start page",
     "checkFields": "Check the highlighted fields.",
     "conflict": "That already exists.",
-    "invalidAction": "That is not possible in the record’s current state."
+    "invalidAction": "That is not possible in the record’s current state.",
+    "readOnly": "Your role can view this but not change it."
   },
   "dashboard": {
     "title": "Dashboard",

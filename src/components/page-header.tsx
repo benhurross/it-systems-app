@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useReadOnly } from "./read-only";
 import { Hint } from "./hint";
 
 export function PageHeader({
@@ -10,6 +13,8 @@ export function PageHeader({
   description?: ReactNode;
   actions?: ReactNode;
 }) {
+  // A page's own actions add and import; who only looks has none. Views and filters sit elsewhere.
+  if (useReadOnly()) actions = null;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 items-center gap-1.5">

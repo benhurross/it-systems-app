@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors } from "@/components/read-only";
 import { PersonAvatar } from "@/components/person";
 import { BellRing, Check, Ticket } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -64,10 +65,12 @@ export function AlertsPanel({ alerts }: { alerts: Alert[] }) {
                 )}
                 <div className="flex flex-wrap gap-2">
                   {alert.status === "open" && (
+                    <Editors>
                     <Button size="sm" variant="outline" onClick={() => acknowledge.mutate(alert.id)} disabled={acknowledge.isPending}>
                       <Check />
                       {t("alerts.acknowledge")}
                     </Button>
+                    </Editors>
                   )}
                   {alert.ticketId ? (
                     <Button size="sm" variant="ghost" asChild>
@@ -77,10 +80,12 @@ export function AlertsPanel({ alerts }: { alerts: Alert[] }) {
                       </Link>
                     </Button>
                   ) : (
+                    <Editors>
                     <Button size="sm" variant="outline" onClick={() => ticket.mutate(alert.id)} disabled={ticket.isPending}>
                       <Ticket />
                       {t("alerts.createTicket")}
                     </Button>
+                    </Editors>
                   )}
                 </div>
               </li>

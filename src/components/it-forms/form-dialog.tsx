@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/read-only";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -43,6 +44,7 @@ type Values = { kind: ItFormKind; employeeId: number | null; assetId: number | n
 
 /** A new form of a kind, or a correction of one saved; saved, it opens to print. */
 export function ItFormDialog({ kind, record, employeeId, onClose }: { kind: ItFormKind; record?: ItFormRecord; employeeId?: number; onClose: () => void }) {
+  const readOnly = useReadOnly();
   const t = useTranslations("itForms");
   const router = useRouter();
   const { data: start } = useApi<Record<string, string>>(record ? null : `/it-forms/start?kind=${kind}`);
@@ -74,11 +76,13 @@ export function ItFormDialog({ kind, record, employeeId, onClose }: { kind: ItFo
         {ready && (
           <FormProvider {...form}>
             <form id="it-form" onSubmit={form.handleSubmit((v) => save.mutate(v))} className="-mx-1 max-h-[70vh] space-y-4 overflow-y-auto px-1 py-1">
-              <PersonFields kind={kind} />
-              {kind === "incident_repair" && <IncidentRepairFields />}
-              {kind === "it_request" && <ItRequestFields />}
-              {kind === "credentials" && <CredentialsFields />}
-              {kind === "maintenance" && <MaintenanceFields />}
+              <fieldset disabled={readOnly} className="contents">
+                <PersonFields kind={kind} />
+                {kind === "incident_repair" && <IncidentRepairFields />}
+                {kind === "it_request" && <ItRequestFields />}
+                {kind === "credentials" && <CredentialsFields />}
+                {kind === "maintenance" && <MaintenanceFields />}
+              </fieldset>
             </form>
           </FormProvider>
         )}
@@ -86,9 +90,11 @@ export function ItFormDialog({ kind, record, employeeId, onClose }: { kind: ItFo
           <Button variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button type="submit" form="it-form" disabled={!ready || save.isPending}>
-            {t("save")}
-          </Button>
+          {!readOnly && (
+            <Button type="submit" form="it-form" disabled={!ready || save.isPending}>
+              {t("save")}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

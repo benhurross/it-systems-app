@@ -47,12 +47,12 @@ describe("demo seed", () => {
   it("produces the same data for the same date", async () => {
     const { accounts, ...totals } = counts;
     expect(totals).toEqual({ employees: 65, assets: 137, tickets: 587 });
-    expect(accounts.map((a) => a.email)).toEqual(["admin@applus.test", "it@applus.test", "it2@applus.test", "it3@applus.test", "employee@applus.test"]);
+    expect(accounts.map((a) => a.email)).toEqual(["admin@applus.test", "it@applus.test", "it2@applus.test", "it3@applus.test", "employee@applus.test", "exec@applus.test"]);
   });
 
   it("creates one account per role, each linked to an employee", async () => {
     const users = await db.select().from(s.users);
-    expect(users.map((u) => u.role).sort()).toEqual(["admin", "employee", "it_admin", "it_staff", "it_staff"]);
+    expect(users.map((u) => u.role).sort()).toEqual(["admin", "employee", "executive", "it_admin", "it_staff", "it_staff"]);
     expect(users.every((u) => u.employeeId !== null)).toBe(true);
   });
 

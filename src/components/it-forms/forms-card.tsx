@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors } from "@/components/read-only";
 import { FileText, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -43,10 +44,12 @@ export function ItFormsCard({ employeeId }: { employeeId: number }) {
         )}
       </CardContent>
       <CardFooter>
+        <Editors>
         <NewFormMenu onPick={setCreating} variant="outline" size="sm">
           <Plus />
           {t("new")}
         </NewFormMenu>
+        </Editors>
       </CardFooter>
       {creating && <ItFormDialog kind={creating} employeeId={employeeId} onClose={() => setCreating(null)} />}
     </Card>

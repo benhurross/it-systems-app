@@ -1,6 +1,7 @@
 "use client";
 
 import { Person } from "@/components/person";
+import { Editors } from "@/components/read-only";
 import { WorkstationChecksCard } from "@/components/workstation/checks-card";
 import { ItFormsCard } from "@/components/it-forms/forms-card";
 import { ArrowLeft, IdCard, Mail, Pencil, Phone, Smartphone } from "lucide-react";
@@ -77,6 +78,7 @@ export default function EmployeePage({ params }: PageProps<"/[locale]/people/dir
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Editors>
           <Button variant="outline" onClick={() => setDialog("card")}>
             <IdCard />
             {t("idCards.new")}
@@ -85,6 +87,7 @@ export default function EmployeePage({ params }: PageProps<"/[locale]/people/dir
             <Pencil />
             {t("common.edit")}
           </Button>
+          </Editors>
         </div>
       </div>
 

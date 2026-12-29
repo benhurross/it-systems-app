@@ -24,7 +24,7 @@ export default function MyRequestsPage() {
   const t = useTranslations();
   const format = useFormat();
   const lookups = useLookups();
-  const { data = [], isLoading } = useApi<Ticket[]>("/tickets");
+  const { data = [], isLoading } = useApi<Ticket[]>("/tickets?mine=1");
 
   const newRequest = (
     <Button onClick={() => setCreating(true)}>

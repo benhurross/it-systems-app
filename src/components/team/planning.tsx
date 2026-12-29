@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors } from "@/components/read-only";
 import { Person } from "@/components/person";
 import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -100,10 +101,12 @@ export function MyPlan() {
           <CardTitle>{t("my")}</CardTitle>
           <CardDescription>{t("myHint")}</CardDescription>
         </div>
+        <Editors>
         <Button size="sm" onClick={() => setEditing("new")}>
           <Plus />
           {t("add")}
         </Button>
+        </Editors>
       </CardHeader>
       <CardContent className="space-y-4">
         {isLoading || !plans ? (
@@ -139,6 +142,7 @@ export function MyPlan() {
                           ? format.date(p.startDate)
                           : `${format.date(p.startDate)} – ${format.date(p.endDate)}`}
                       </span>
+                      <Editors>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -148,6 +152,7 @@ export function MyPlan() {
                       >
                         <Pencil className="size-3.5" />
                       </Button>
+                      </Editors>
                     </li>
                   ))}
                 </ul>

@@ -19,7 +19,7 @@ import { useLookups } from "@/hooks/use-lookups";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Article } from "@/lib/api-types";
 import { ref } from "@/lib/domain";
-import { can } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 
 export default function ArticlePage({ params }: PageProps<"/[locale]/knowledge/[id]">) {
   const [editing, setEditing] = useState(false);
@@ -29,7 +29,7 @@ export default function ArticlePage({ params }: PageProps<"/[locale]/knowledge/[
   const format = useFormat();
   const lookups = useLookups();
   const user = useCurrentUser();
-  const it = can(user.role, "it");
+  const it = canEdit(user.role, "it");
   const { data: article, isLoading } = useApi<Article>(`/kb/${id}`);
 
   if (isLoading) return <Skeleton className="h-96 w-full" />;

@@ -24,6 +24,7 @@ import * as s from "../db/schema";
 import {
   CHANGES,
   DEMO_ACCOUNTS,
+  DEMO_EXECUTIVE,
   DEMO_PASSWORD,
   DEPARTMENT_WEIGHTS,
   FIRST_NAMES,
@@ -308,7 +309,7 @@ export async function seedDemo(now = new Date(), options: { people?: Person[] } 
     for (const [i, person] of options.people.entries()) {
       if (person.role) await signUp(employees[i], person.role, randomBytes(12).toString("base64url"));
     }
-    const staff = accounts.filter((a) => a.role !== "employee");
+    const staff = accounts.filter((a) => a.role !== "employee" && a.role !== "executive");
     if (staff.length === 0) throw new Error("No one in the staff list gets an account. Give an active person with an email the admin role.");
     // Executives may hold accounts to see everything, but the IT work goes to everyone else.
     const workers = staff.filter((a) => a.department !== "executive");
@@ -327,6 +328,8 @@ export async function seedDemo(now = new Date(), options: { people?: Person[] } 
     const idOf = (email: string) => userIds.get(employees.find((e) => e.email === email)!.id)!;
     [admin, helpdesk, sysadmin, engineer] = ["admin@applus.test", "it@applus.test", "it2@applus.test", "it3@applus.test"].map(idOf);
     team = [admin, helpdesk, sysadmin, engineer];
+    const chief = employees.find((e) => e.active && e.department === "executive");
+    if (chief) await signUp({ ...chief, email: DEMO_EXECUTIVE }, "executive", DEMO_PASSWORD);
   }
   const nora = employees.find((e) => e.email === "employee@applus.test") ?? null;
   /** Everyone outside IT still working here: the people who raise tickets. */

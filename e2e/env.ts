@@ -8,6 +8,7 @@ export const ACCOUNTS = {
   it: "it@applus.test",
   itAdmin: "it3@applus.test",
   employee: "employee@applus.test",
+  executive: "exec@applus.test",
 } as const;
 
 export type Role = keyof typeof ACCOUNTS;

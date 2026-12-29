@@ -48,7 +48,7 @@ export default function UsersPage() {
   // Only an Admin gives the Admin role or sees an Admin's account; the server holds to it too.
   const manager = can(me.role, "manager");
   const allRoles = ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }));
-  const roleOptions = manager ? allRoles : allRoles.filter((r) => r.value !== "admin");
+  const roleOptions = manager ? allRoles : allRoles.filter((r) => r.value !== "admin" && r.value !== "executive");
   // The people an account can be for: current staff without an account of their own (an account's
   // own person stays on its list).
   const linked = new Map(users.filter((u) => u.employeeId !== null).map((u) => [u.employeeId, u.id]));

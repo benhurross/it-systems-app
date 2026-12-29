@@ -1,5 +1,6 @@
 "use client";
 
+import { Editors } from "@/components/read-only";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, ChevronUp, ExternalLink, Gavel, Lock, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -597,6 +598,7 @@ export function UpdatesSection({ project, me }: { project: ProjectDetail; me: st
   return (
     <Section title={t("updates")} description={t("updatesHint")} data-section="updates">
       <div className="space-y-5">
+        <Editors>
         <form
           className="space-y-2"
           onSubmit={(e) => {
@@ -623,6 +625,7 @@ export function UpdatesSection({ project, me }: { project: ProjectDetail; me: st
             </Button>
           </div>
         </form>
+        </Editors>
         {project.updates.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("noUpdates")}</p>
         ) : (
