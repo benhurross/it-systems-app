@@ -1,28 +1,4 @@
-import {
-  Activity,
-  Globe,
-  AppWindow,
-  BookOpen,
-  ClipboardCheck,
-  FileText,
-  FolderKanban,
-  GitPullRequestArrow,
-  Inbox,
-  LayoutDashboard,
-  Monitor,
-  Network,
-  Settings,
-  ShieldAlert,
-  SquarePen,
-  Target,
-  Ticket,
-  Users,
-  Wallet,
-  Wrench,
-  ListTodo,
-  UsersRound,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, AppWindow, BookOpen, ClipboardCheck, FileBarChart, FileText, FolderKanban, GitPullRequestArrow, Globe, Inbox, LayoutDashboard, ListTodo, Monitor, Network, Settings, ShieldAlert, SquarePen, Target, Ticket, Users, UsersRound, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { can, canEdit, type Area } from "./permissions";
 
 export type NavItem = {
@@ -49,7 +25,8 @@ export type NavItem = {
     | "myWork"
     | "myRequests"
     | "newRequest"
-    | "tools";
+    | "tools"
+    | "reports";
   href: string;
   icon: LucideIcon;
   /** Narrower than its group's: only roles reaching this area see it. */
@@ -76,6 +53,7 @@ export const NAV: NavGroup[] = [
       { key: "dashboard", href: "/", icon: LayoutDashboard },
       { key: "myWork", href: "/my-work", icon: ListTodo, workers: true },
       { key: "kpis", href: "/kpis", icon: Target },
+      { key: "reports", href: "/reports", icon: FileBarChart },
     ],
   },
   {

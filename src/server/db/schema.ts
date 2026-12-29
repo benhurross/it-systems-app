@@ -1389,3 +1389,19 @@ export const patchChecks = pgTable(
   },
   (t) => [index().on(t.checkDate), index().on(t.server)],
 );
+
+/** Each report someone made: what, for which days, as what, by whom. The file itself is made again on asking. */
+export const reportRuns = pgTable(
+  "report_runs",
+  {
+    id: id(),
+    report: text().notNull(),
+    fromDate: day().notNull(),
+    toDate: day().notNull(),
+    format: text().$type<"pdf" | "xlsx">().notNull(),
+    userId: text().references(() => users.id, { onDelete: "set null" }),
+    userName: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.createdAt)],
+);

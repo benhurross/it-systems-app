@@ -17,6 +17,7 @@ export const IT = [
   "/",
   "/my-work",
   "/kpis",
+  "/reports",
   "/tickets",
   "/tickets/new",
   "/tickets/:ticket",

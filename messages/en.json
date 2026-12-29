@@ -88,6 +88,7 @@
     },
     "dashboard": "Dashboard",
     "kpis": "KPIs",
+    "reports": "Reports",
     "tickets": "Tickets",
     "knowledge": "Knowledge Base",
     "changes": "Changes",
@@ -3602,6 +3603,140 @@
       "fileType": "That is not an Excel workbook (.xlsx).",
       "fileSize": "The file is too large.",
       "fileEmpty": "The file is empty."
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "Reports for any period, made when you ask, as a PDF to read and share or an Excel workbook to work with.",
+    "stats": {
+      "available": "Reports available",
+      "today": "Made today",
+      "month": "Made this month"
+    },
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "badRange": "Choose a start date on or before the end date.",
+    "periods": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisQuarter": "This quarter",
+      "lastQuarter": "Last quarter",
+      "thisYear": "This year",
+      "lastYear": "Last year",
+      "custom": "Choose the dates"
+    },
+    "categoriesTitle": "Report categories",
+    "count": "{count, plural, one {# report} other {# reports}}",
+    "categories": {
+      "overall": "Overall",
+      "service_desk": "Service desk",
+      "infrastructure": "Infrastructure",
+      "security": "Risk & security",
+      "management": "Management",
+      "finance": "IT finance"
+    },
+    "recentTitle": "Recent reports",
+    "noRecent": "No report has been made yet. Choose a category above.",
+    "columns": {
+      "report": "Report",
+      "period": "Period",
+      "made": "Made",
+      "by": "Made by",
+      "download": "Download"
+    },
+    "asAt": "As at {date}",
+    "again": "Download {name} again",
+    "sheetHint": "For {from} – {to}. Reports in English: PDF to read and share, Excel to work with.",
+    "coversPeriod": "Covers the period chosen.",
+    "asItStands": "As things stand on the period's last day.",
+    "download": {
+      "pdf": "PDF",
+      "xlsx": "Excel",
+      "pdfOf": "{name} as a PDF",
+      "xlsxOf": "{name} as an Excel workbook"
+    },
+    "items": {
+      "summary": {
+        "name": "IT summary",
+        "description": "The headline figures of every area on one report: service desk, infrastructure, security, projects, people and finance."
+      },
+      "tickets": {
+        "name": "Service desk tickets",
+        "description": "Tickets opened and resolved, SLA met and breached, time to resolve and satisfaction, by issue type, priority, staff and location, and the oldest open tickets."
+      },
+      "changes": {
+        "name": "Changes",
+        "description": "Changes by status, risk and result, including those that failed or were rolled back."
+      },
+      "workstation_checks": {
+        "name": "Workstation checks",
+        "description": "Checks done, computers needing attention, and whether employees read them."
+      },
+      "it_forms": {
+        "name": "IT forms",
+        "description": "Forms filled in, by kind, employee and who filled them in."
+      },
+      "knowledge": {
+        "name": "Knowledge base",
+        "description": "Articles published and written, by category, and those due for review."
+      },
+      "assets": {
+        "name": "Asset inventory",
+        "description": "Assets by type, status, location and category; warranties ending and devices out of support."
+      },
+      "cmdb": {
+        "name": "CMDB",
+        "description": "Configuration items, their relationships, and what the critical ones depend on."
+      },
+      "software": {
+        "name": "Software and licences",
+        "description": "Seats owned and in use, compliance, over-deployment and licences expiring soon."
+      },
+      "network": {
+        "name": "Network availability",
+        "description": "Availability of each watched device, outages with their durations, and the least available devices."
+      },
+      "telephony": {
+        "name": "Telephony",
+        "description": "Extensions online and not answering, and each phone's availability."
+      },
+      "website": {
+        "name": "Website watch",
+        "description": "Whether each watched page was reachable, its response time, and every alert raised."
+      },
+      "risks": {
+        "name": "Risk register",
+        "description": "Open risks by level and category, highest first, with their owners and review dates."
+      },
+      "vulnerabilities": {
+        "name": "Vulnerability management",
+        "description": "Open vulnerabilities by severity and age, those past their fix-by date, and those fixed."
+      },
+      "patches": {
+        "name": "Patch compliance",
+        "description": "Each server's latest patch check: up to date, pending or failed, reboots and issues after patching."
+      },
+      "projects": {
+        "name": "Projects",
+        "description": "Projects by status and health, their progress, due dates and budget against spending."
+      },
+      "team": {
+        "name": "IT team performance",
+        "description": "Tasks given and confirmed, done on time or late, member by member."
+      },
+      "people": {
+        "name": "Onboarding and offboarding",
+        "description": "New joiners and leavers, their checklists, and ID cards requested and printed."
+      },
+      "kpis": {
+        "name": "KPIs",
+        "description": "Each KPI against its target for the year, quarter by quarter, and each role's score."
+      },
+      "finance": {
+        "name": "IT finance",
+        "description": "Budget against what is committed, spending by vendor, purchases, and contracts ending soon."
+      }
     }
   }
 }
